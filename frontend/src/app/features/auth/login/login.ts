@@ -92,7 +92,7 @@ export class Login implements OnInit {
       .subscribe({
         next: () => {
           this.cargando.set(false);
-          this.router.navigateByUrl('/escaner');
+          this.router.navigateByUrl('/cronograma');
         },
         error: (err) => {
           this.cargando.set(false);

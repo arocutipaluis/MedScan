@@ -43,7 +43,7 @@ export class AuthService {
   }
 
   rutaInicialPorRol(): string {
-    return this.usuarioState()?.rol === 'CUIDADOR' ? '/cuidador' : '/escaner';
+    return this.usuarioState()?.rol === 'CUIDADOR' ? '/cuidador' : '/cronograma';
   }
 
   login(credenciales: SolicitudLogin): Observable<RespuestaAuth> {

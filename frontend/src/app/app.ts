@@ -31,9 +31,9 @@ export class App {
       ];
     }
     return [
-      { ruta: '/escaner', etiqueta: 'Escáner', icono: 'scan' },
-      { ruta: '/recetas', etiqueta: 'Calendario', icono: 'calendar' },
       { ruta: '/cronograma', etiqueta: 'Tomas hoy', icono: 'clock' },
+      { ruta: '/recetas', etiqueta: 'Calendario', icono: 'calendar' },
+      { ruta: '/escaner', etiqueta: 'Escáner', icono: 'scan' },
       { ruta: '/perfil', etiqueta: 'Alergias', icono: 'user' },
       { ruta: '/catalogo', etiqueta: 'Guía meds', icono: 'book' },
     ];
