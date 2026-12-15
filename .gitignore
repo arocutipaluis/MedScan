@@ -1,0 +1,17 @@
+# Dependencias y artefactos de compilación (rúbrica: excluir node_modules, dist y .angular)
+node_modules/
+dist/
+.angular/
+out-tsc/
+
+# Secretos locales (se incluye únicamente backend/.env.example)
+backend/.env
+.env
+.env.local
+
+# Skills internas de agente y temporales del sistema
+.agents/
+.DS_Store
+Thumbs.db
+*.log
+*.tmp
