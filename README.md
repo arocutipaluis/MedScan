@@ -22,16 +22,19 @@ En la carpeta `backend/`, copia `.env.example` a `.env` y ajusta las credenciale
 
 ```env
 PORT=3001
+JWT_SECRET=reemplazar-por-clave-segura
+JWT_EXPIRES_IN=24h
+
 PGHOST=localhost
 PGPORT=5432
 PGDATABASE=medscan_db
 PGUSER=postgres
-PGPASSWORD=tu_clave_postgres
-JWT_SECRET=cambia-esta-clave-en-produccion
-JWT_EXPIRES_IN=24h
-CORS_ORIGIN=http://localhost:4200
+PGPASSWORD=tu_password_postgres
+
 GEMINI_API_KEY=
-GEMINI_MODEL=gemini-2.0-flash
+GEMINI_MODEL=gemini-3-flash-preview
+
+CORS_ORIGIN=http://localhost:4200
 ```
 
 ### Paso 2 — Instalar dependencias e inicializar PostgreSQL (`medscan_db`)
@@ -42,7 +45,7 @@ npm install
 npm run seed
 ```
 
-El script `npm run seed` crea la base de datos `medscan_db` si no existe, ejecuta `database/script.sql` (7 tablas relacionales, restricciones `PK`/`FK`/`UNIQUE`/`CHECK`, 44 medicamentos frecuentes en Perú y 22 interacciones farmacológicas conocidas) y garantiza los usuarios de prueba con contraseñas cifradas con `bcrypt`.
+El script `npm run seed` crea la base de datos `medscan_db` si no existe, ejecuta `database/script.sql` (7 tablas relacionales, restricciones `PK`/`FK`/`UNIQUE`/`CHECK`, 57 medicamentos frecuentes en Perú y 24 interacciones farmacológicas conocidas) y garantiza los usuarios de prueba con contraseñas cifradas con `bcrypt`.
 
 *(Alternativamente puedes ejecutar `database/script.sql` directamente en pgAdmin sobre `medscan_db` y luego `npm run seed` para actualizar las claves demo).*
 
@@ -73,7 +76,7 @@ Abre `http://localhost:4200` en tu navegador.
 
 | Rol | Correo | Contraseña | Vista principal |
 |---|---|---|---|
-| `PACIENTE` | `paciente@medscan.pe` | `123456` | Escáner visual (`/escaner`), Recetas y calendario mensual (`/recetas`), Tomas de hoy (`/cronograma`), Mis alergias (`/perfil`), Guía visual (`/catalogo`) |
+| `PACIENTE` | `paciente@medscan.pe` | `123456` | Tomas de hoy (`/cronograma` — vista inicial), Escáner visual (`/escaner`), Recetas y calendario mensual (`/recetas`), Mis alergias (`/perfil`), Guía visual (`/catalogo`) |
 | `CUIDADOR` | `cuidador@medscan.pe` | `123456` | Panel en vivo de apoyo familiar (`/cuidador`), Guía visual (`/catalogo`) |
 
 La pantalla de acceso incluye botones rápidos para iniciar sesión con ambos perfiles demo.
