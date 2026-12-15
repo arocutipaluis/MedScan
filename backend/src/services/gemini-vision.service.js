@@ -145,8 +145,10 @@ function normalizarRespuestaIa(crudo) {
   const validos = meds
     .filter((m) => m && (m.nombreLeido || m.principioActivo))
     .map((m) => {
-      const freq = Number.isInteger(Number(m.frecuenciaHoras)) ? Math.min(168, Math.max(1, Number(m.frecuenciaHoras))) : 8;
-      const dias = Number.isInteger(Number(m.duracionDias)) ? Math.min(365, Math.max(1, Number(m.duracionDias))) : 7;
+      const rawFreq = Number(m.frecuenciaHoras);
+      const rawDias = Number(m.duracionDias);
+      const freq = Number.isInteger(rawFreq) && rawFreq >= 1 ? Math.min(168, rawFreq) : 12;
+      const dias = Number.isInteger(rawDias) && rawDias >= 1 ? Math.min(365, rawDias) : 7;
       const conf = ['ALTA', 'MEDIA', 'BAJA'].includes(String(m.confianza || '').toUpperCase())
         ? String(m.confianza).toUpperCase()
         : 'MEDIA';
