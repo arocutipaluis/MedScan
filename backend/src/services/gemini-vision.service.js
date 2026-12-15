@@ -190,7 +190,8 @@ function limpiarBase64(dataUrl) {
 
 async function analizarRecetaConVision({ imageBase64, mimeType, escenarioDemo }) {
   const apiKey = (process.env.GEMINI_API_KEY || '').trim();
-  const model = (process.env.GEMINI_MODEL || 'gemini-2.0-flash').trim();
+  const primaryModel = (process.env.GEMINI_MODEL || 'gemini-3-flash-preview').trim();
+  const modelosCandidatos = [...new Set([primaryModel, 'gemini-3-flash-preview', 'gemini-3.1-flash-lite', 'gemini-flash-latest'])];
 
   // Si se solicita explícitamente un escenario demo o no hay API key, usar fallback inteligente.
   if (!apiKey || escenarioDemo) {
@@ -208,64 +209,74 @@ async function analizarRecetaConVision({ imageBase64, mimeType, escenarioDemo })
   const limpio = limpiarBase64(imageBase64);
   const tipo = mimeType || limpio.mimeType;
 
-  try {
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
-    const body = {
-      contents: [
-        {
-          parts: [
-            { text: PROMPT_SISTEMA },
-            {
-              inline_data: {
-                mime_type: tipo,
-                data: limpio.base64,
-              },
+  const body = {
+    contents: [
+      {
+        parts: [
+          { text: PROMPT_SISTEMA },
+          {
+            inline_data: {
+              mime_type: tipo,
+              data: limpio.base64,
             },
-          ],
-        },
-      ],
-      generationConfig: {
-        temperature: 0.15,
-        responseMimeType: 'application/json',
+          },
+        ],
       },
-    };
+    ],
+    generationConfig: {
+      temperature: 0.15,
+      responseMimeType: 'application/json',
+    },
+  };
 
-    const res = await fetch(url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(body),
-      signal: AbortSignal.timeout(15000),
-    });
+  let ultimoError = 'Sin respuesta de Gemini Vision';
+  for (const model of modelosCandidatos) {
+    try {
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+        signal: AbortSignal.timeout(30000),
+      });
 
-    if (!res.ok) {
-      throw new Error(`Gemini HTTP ${res.status}`);
+      if (!res.ok) {
+        ultimoError = `${model} HTTP ${res.status}`;
+        continue;
+      }
+
+      const payload = await res.json();
+      const texto = payload?.candidates?.[0]?.content?.parts?.[0]?.text;
+      if (!texto) {
+        ultimoError = `${model} devolvió respuesta vacía`;
+        continue;
+      }
+
+      const jsonLimpio = texto.replace(/^```json\s*/i, '').replace(/```$/i, '').trim();
+      const parsed = JSON.parse(jsonLimpio);
+      const datos = normalizarRespuestaIa(parsed);
+      if (datos.medicamentos.length === 0) {
+        ultimoError = `${model} no detectó medicamentos estructurados`;
+        continue;
+      }
+
+      return {
+        ...datos,
+        fuenteOcr: `GEMINI_VISION (${model})`,
+        avisoMotor: null,
+      };
+    } catch (err) {
+      ultimoError = `${model}: ${err.message}`;
     }
-
-    const payload = await res.json();
-    const texto = payload?.candidates?.[0]?.content?.parts?.[0]?.text;
-    if (!texto) throw new Error('Respuesta vacía de Gemini Vision');
-
-    const jsonLimpio = texto.replace(/^```json\s*/i, '').replace(/```$/i, '').trim();
-    const parsed = JSON.parse(jsonLimpio);
-    const datos = normalizarRespuestaIa(parsed);
-    if (datos.medicamentos.length === 0) {
-      throw new Error('No se detectaron medicamentos estructurados');
-    }
-
-    return {
-      ...datos,
-      fuenteOcr: 'GEMINI_VISION',
-      avisoMotor: null,
-    };
-  } catch (err) {
-    console.warn(`[MedScan Vision] Fallback activado (${err.message})`);
-    const datos = normalizarRespuestaIa(ESCENARIOS_FALLBACK.riesgo_completo());
-    return {
-      ...datos,
-      fuenteOcr: 'FALLBACK_INTELIGENTE',
-      avisoMotor: 'El servicio Gemini Vision no respondió o superó cuota; se activó el modo fallback inteligente.',
-    };
   }
+
+  console.warn(`[MedScan Vision] Fallback activado (${ultimoError})`);
+  const datos = normalizarRespuestaIa(ESCENARIOS_FALLBACK.riesgo_completo());
+  return {
+    ...datos,
+    fuenteOcr: 'FALLBACK_INTELIGENTE',
+    avisoMotor: 'El servicio Gemini Vision no respondió o superó cuota; se activó el modo fallback inteligente.',
+  };
 }
 
 module.exports = { analizarRecetaConVision };
