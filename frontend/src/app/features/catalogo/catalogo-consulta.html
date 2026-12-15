@@ -1,0 +1,160 @@
+<div class="pagina">
+  <section class="panel hero-cat">
+    <div class="hero-cat__info">
+      <div class="hero-cat__top">
+        <h1>Guía visual de medicamentos</h1>
+        <div class="tabs-bar">
+          <button
+            type="button"
+            class="btn btn--sm"
+            [class.btn--primary]="pestana() === 'medicamentos'"
+            [class.btn--secondary]="pestana() !== 'medicamentos'"
+            (click)="pestana.set('medicamentos')"
+          >
+            Medicamentos ({{ medicamentos().length }})
+          </button>
+          <button
+            type="button"
+            class="btn btn--sm"
+            [class.btn--primary]="pestana() === 'interacciones'"
+            [class.btn--secondary]="pestana() !== 'interacciones'"
+            (click)="pestana.set('interacciones')"
+          >
+            Interacciones ({{ interacciones().length }})
+          </button>
+        </div>
+      </div>
+
+      <div class="barra-filtros">
+        <input
+          type="search"
+          class="buscador"
+          [ngModel]="busqueda()"
+          (ngModelChange)="busqueda.set($event)"
+          [placeholder]="
+            pestana() === 'medicamentos'
+              ? 'Buscar principio activo, marca o grupo…'
+              : 'Buscar par de principios activos…'
+          "
+        />
+
+        @if (pestana() === 'interacciones') {
+          <div class="sev-filtros">
+            @for (sev of opcionesSeveridad; track sev) {
+              <button
+                type="button"
+                class="btn btn--sm"
+                [class.btn--primary]="severidadFiltro() === sev"
+                [class.btn--secondary]="severidadFiltro() !== sev"
+                (click)="severidadFiltro.set(sev)"
+              >
+                {{ sev === 'TODAS' ? 'Todas' : sev }}
+              </button>
+            }
+          </div>
+        }
+      </div>
+    </div>
+
+    <img
+      class="hero-cat__img"
+      src="/assets/images/seguridad-ficha.svg"
+      alt="Ilustración de formas de medicamentos y semáforo de seguridad"
+    />
+  </section>
+
+  @if (error()) {
+    <div class="alerta-inline alerta-inline--error" role="alert">{{ error() }}</div>
+  }
+
+  @if (cargando()) {
+    <div class="meds-cards-grid" aria-busy="true">
+      <div class="panel skeleton" style="height: 140px"></div>
+      <div class="panel skeleton" style="height: 140px"></div>
+      <div class="panel skeleton" style="height: 140px"></div>
+    </div>
+  } @else if (pestana() === 'medicamentos') {
+    @if (medicamentosFiltrados().length === 0) {
+      <div class="estado-vacio">
+        <h3>Sin coincidencias</h3>
+        <p>No encontramos medicamentos para "{{ busqueda() }}".</p>
+      </div>
+    } @else {
+      <section class="meds-cards-grid">
+        @for (med of medicamentosFiltrados(); track med.id) {
+          <article class="panel med-guia-card">
+            <div class="med-guia-card__head">
+              <span class="forma-ico" aria-hidden="true">
+                @if (med.formaFarmaceutica.toLowerCase().includes('cápsula')) {
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <rect x="4" y="9" width="16" height="6" rx="3" transform="rotate(-35 12 12)" />
+                    <line x1="9.5" y1="9.5" x2="14.5" y2="14.5" />
+                  </svg>
+                } @else if (med.formaFarmaceutica.toLowerCase().includes('jarabe') || med.formaFarmaceutica.toLowerCase().includes('gotas') || med.formaFarmaceutica.toLowerCase().includes('suspensión')) {
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M9 3h6v3l2 3v10a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2V9l2-3V3z" />
+                    <path d="M8 14h8" />
+                  </svg>
+                } @else {
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="12" cy="12" r="8" />
+                    <line x1="7" y1="12" x2="17" y2="12" />
+                  </svg>
+                }
+              </span>
+              <div class="med-guia-card__tit">
+                <h3>{{ med.principioActivo }}</h3>
+                <span>{{ med.nombreComercial }}</span>
+              </div>
+              <span class="badge badge--accent mono">{{ med.concentracion }}</span>
+            </div>
+
+            <div class="med-guia-tags">
+              <span class="badge badge--neutral">{{ med.formaFarmaceutica }}</span>
+              <span class="badge badge--neutral">{{ med.grupoTerapeutico }}</span>
+              @if (med.claseAlergia) {
+                <span class="badge badge--danger">Alergia: {{ med.claseAlergia }}</span>
+              }
+            </div>
+
+            <p class="med-guia-adv">{{ med.advertenciaClave || med.indicacionResumen }}</p>
+          </article>
+        }
+      </section>
+    }
+  } @else {
+    @if (interaccionesFiltradas().length === 0) {
+      <div class="estado-vacio">
+        <h3>Sin interacciones para ese filtro</h3>
+      </div>
+    } @else {
+      <section class="inter-grid">
+        @for (inter of interaccionesFiltradas(); track inter.id) {
+          <article
+            class="panel inter-card"
+            [class.inter-card--grave]="inter.severidad === 'GRAVE'"
+            [class.inter-card--moderada]="inter.severidad === 'MODERADA'"
+          >
+            <div class="inter-card__top">
+              <div class="inter-par">
+                <span class="par-pill">{{ inter.principioA }}</span>
+                <span class="par-choque">⇄</span>
+                <span class="par-pill">{{ inter.principioB }}</span>
+              </div>
+              <span
+                class="badge"
+                [class.badge--danger]="inter.severidad === 'GRAVE'"
+                [class.badge--warn]="inter.severidad === 'MODERADA'"
+                [class.badge--neutral]="inter.severidad === 'LEVE'"
+              >
+                {{ inter.severidad }}
+              </span>
+            </div>
+            <p class="inter-exp">{{ inter.explicacion }}</p>
+            <p class="inter-rec">{{ inter.recomendacion }}</p>
+          </article>
+        }
+      </section>
+    }
+  }
+</div>

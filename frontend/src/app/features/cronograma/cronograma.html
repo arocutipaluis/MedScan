@@ -1,0 +1,232 @@
+<div class="pagina">
+  <!-- Hero visual con anillo circular de adherencia y métricas -->
+  <section class="panel hero-crono">
+    <div class="donut-box" aria-label="Adherencia del día">
+      <svg viewBox="0 0 104 104" class="donut-svg">
+        <circle cx="52" cy="52" r="42" class="donut-track" />
+        <circle
+          cx="52"
+          cy="52"
+          r="42"
+          class="donut-fill"
+          [attr.stroke-dasharray]="anilloCircunferencia"
+          [attr.stroke-dashoffset]="anilloOffset()"
+        />
+      </svg>
+      <div class="donut-centro">
+        <strong class="num">{{ resumen().porcentajeAdherencia }}%</strong>
+        <span>hoy</span>
+      </div>
+    </div>
+
+    <div class="hero-crono__datos">
+      <div class="hero-crono__top">
+        <div>
+          <h1>Tomas del día</h1>
+          <span class="mono fecha-sub">{{ fecha() }}</span>
+        </div>
+        <div class="hero-crono__acciones">
+          <a class="btn btn--secondary btn--sm" routerLink="/recetas">Calendario mensual</a>
+          <a class="btn btn--primary btn--sm" routerLink="/escaner">Escanear receta</a>
+        </div>
+      </div>
+
+      <div class="kpi-strip">
+        <div class="kpi">
+          <span class="kpi__label">Tomadas</span>
+          <strong class="kpi__valor kpi__valor--ok num">{{ resumen().tomadas }}</strong>
+        </div>
+        <div class="kpi">
+          <span class="kpi__label">Pendientes</span>
+          <strong class="kpi__valor num">{{ resumen().pendientes }}</strong>
+        </div>
+        <div class="kpi">
+          <span class="kpi__label">Omitidas</span>
+          <strong class="kpi__valor kpi__valor--warn num">{{ resumen().omitidas }}</strong>
+        </div>
+        <div class="kpi">
+          <span class="kpi__label">Promedio 7 días</span>
+          <strong class="kpi__valor num">{{ adherenciaGlobal() }}%</strong>
+        </div>
+      </div>
+    </div>
+
+    <img
+      class="hero-crono__img"
+      src="/assets/images/calendario-dosis.svg"
+      alt="Rutina visual de dosis por mañana, tarde y noche"
+    />
+  </section>
+
+  <!-- Tira interactiva de 7 días -->
+  <section class="panel tira-panel">
+    <div class="tira-dias">
+      @for (dia of tira7Dias(); track dia.iso) {
+        <button
+          type="button"
+          class="dia-btn"
+          [class.dia-btn--activo]="fecha() === dia.iso"
+          [class.dia-btn--hoy]="dia.esHoy"
+          (click)="cambiarFecha(dia.iso)"
+        >
+          <span class="dia-btn__nom">{{ dia.nombre }}</span>
+          <strong class="dia-btn__num mono">{{ dia.numero }}</strong>
+        </button>
+      }
+    </div>
+    <input
+      type="date"
+      class="mono fecha-picker"
+      aria-label="Elegir fecha"
+      [ngModel]="fecha()"
+      (ngModelChange)="cambiarFecha($event)"
+    />
+  </section>
+
+  @if (modoOffline()) {
+    <div class="alerta-inline alerta-inline--warn" role="status">
+      Modo sin conexión: mostrando tu cronograma guardado localmente.
+    </div>
+  }
+
+  @if (error()) {
+    <div class="alerta-inline alerta-inline--error" role="alert">{{ error() }}</div>
+  }
+
+  @if (cargando()) {
+    <div class="panel skeleton-stack" aria-busy="true">
+      <div class="skeleton" style="height: 70px; width: 100%"></div>
+      <div class="skeleton" style="height: 70px; width: 100%"></div>
+    </div>
+  } @else if (tomas().length === 0) {
+    <div class="estado-vacio">
+      <h3>Sin tomas programadas para {{ fecha() }}</h3>
+      <a class="btn btn--primary" routerLink="/escaner">Escanear receta</a>
+    </div>
+  } @else {
+    <div class="franjas">
+      @for (bloque of [
+        { titulo: 'Mañana', icono: 'sun', items: tomasManana() },
+        { titulo: 'Tarde', icono: 'cloud', items: tomasTarde() },
+        { titulo: 'Noche', icono: 'moon', items: tomasNoche() }
+      ]; track bloque.titulo) {
+        @if (bloque.items.length > 0) {
+          <section class="franja">
+            <div class="franja__head">
+              <span class="franja__ico" [class]="'franja__ico--' + bloque.icono" aria-hidden="true">
+                @if (bloque.icono === 'sun') {
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="12" cy="12" r="4" />
+                    <path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1L7 17M17 7l2.1-2.1" stroke-linecap="round" />
+                  </svg>
+                } @else if (bloque.icono === 'cloud') {
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="12" cy="12" r="5" />
+                    <path d="M12 3v2M19 12h2M3 12h2" stroke-linecap="round" />
+                  </svg>
+                } @else {
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z" />
+                  </svg>
+                }
+              </span>
+              <h2>{{ bloque.titulo }}</h2>
+              <span class="badge badge--neutral">{{ bloque.items.length }}</span>
+            </div>
+
+            <div class="tomas-lista">
+              @for (toma of bloque.items; track toma.id) {
+                <article
+                  class="panel toma-card"
+                  [class.toma-card--tomada]="toma.estado === 'TOMADA'"
+                  [class.toma-card--omitida]="toma.estado === 'OMITIDA'"
+                >
+                  <div class="toma-hora">
+                    <strong class="mono">{{ toma.horaProgramada }}</strong>
+                    <span
+                      class="badge"
+                      [class.badge--ok]="toma.estado === 'TOMADA'"
+                      [class.badge--warn]="toma.estado === 'OMITIDA'"
+                      [class.badge--neutral]="toma.estado === 'PENDIENTE'"
+                    >
+                      {{ toma.estado === 'TOMADA' ? 'Tomada' : toma.estado === 'OMITIDA' ? 'Omitida' : 'Pendiente' }}
+                    </span>
+                  </div>
+
+                  <div class="toma-info">
+                    <div class="toma-titulo">
+                      <h3>{{ toma.nombreMedicamento }}</h3>
+                      <span class="mono toma-dosis">{{ toma.dosis }}</span>
+                    </div>
+                    <div class="toma-sub">
+                      <span>{{ toma.principioActivo }}</span>
+                      @if (toma.instrucciones) {
+                        <span>· {{ toma.instrucciones }}</span>
+                      }
+                    </div>
+                    @if (toma.confianza === 'BAJA' || toma.estadoReceta === 'EN_REVISION') {
+                      <div class="toma-nota-alerta">
+                        Pendiente de confirmación con tu cuidador ·
+                        <a [routerLink]="['/escaner']" [queryParams]="{ recetaId: toma.recetaId }">Ver receta #{{ toma.recetaId }}</a>
+                      </div>
+                    }
+                  </div>
+
+                  <div class="toma-acciones">
+                    @if (toma.estado !== 'TOMADA') {
+                      <button
+                        type="button"
+                        class="btn btn--ok btn--sm"
+                        [disabled]="actualizandoId() === toma.id || modoOffline()"
+                        (click)="marcar(toma, 'TOMADA')"
+                      >
+                        Marcar tomada
+                      </button>
+                    } @else {
+                      <button
+                        type="button"
+                        class="btn btn--secondary btn--sm"
+                        [disabled]="actualizandoId() === toma.id || modoOffline()"
+                        (click)="marcar(toma, 'PENDIENTE')"
+                      >
+                        Deshacer
+                      </button>
+                    }
+
+                    @if (toma.estado !== 'OMITIDA') {
+                      <button
+                        type="button"
+                        class="btn btn--secondary btn--sm"
+                        [disabled]="actualizandoId() === toma.id || modoOffline()"
+                        (click)="marcar(toma, 'OMITIDA')"
+                      >
+                        Omitir
+                      </button>
+                    }
+                  </div>
+                </article>
+              }
+            </div>
+          </section>
+        }
+      }
+    </div>
+  }
+
+  @if (historial7Dias().length > 0) {
+    <section class="panel historial-panel">
+      <h2>Adherencia últimos 7 días</h2>
+      <div class="dias-grid">
+        @for (dia of historial7Dias(); track dia.fecha) {
+          <div class="dia-col">
+            <div class="dia-barra-track">
+              <div class="dia-barra-fill" [style.height.%]="porcentajeDia(dia)"></div>
+            </div>
+            <strong class="mono dia-pct">{{ porcentajeDia(dia) }}%</strong>
+            <span class="mono dia-fecha">{{ dia.fecha.slice(5) }}</span>
+          </div>
+        }
+      </div>
+    </section>
+  }
+</div>

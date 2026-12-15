@@ -1,0 +1,275 @@
+<div class="pagina">
+  <!-- Banner visual de apoyo familiar -->
+  <section class="panel hero-cuidador">
+    <div class="hero-cuidador__info">
+      <div class="hero-cuidador__top">
+        <h1>Panel de apoyo familiar</h1>
+        <div class="estado-pills">
+          <span class="badge" [class.badge--ok]="socket.conectado()" [class.badge--warn]="!socket.conectado()">
+            {{ socket.conectado() ? 'Conectado en vivo' : 'Reconectando…' }}
+          </span>
+          <span class="badge badge--warn">{{ totalPendientes() }} pendiente(s)</span>
+        </div>
+      </div>
+
+      <div class="filtro-tabs">
+        <button
+          type="button"
+          class="btn btn--sm"
+          [class.btn--primary]="soloPendientes()"
+          [class.btn--secondary]="!soloPendientes()"
+          (click)="cambiarFiltro(true)"
+        >
+          Solo pendientes
+        </button>
+        <button
+          type="button"
+          class="btn btn--sm"
+          [class.btn--primary]="!soloPendientes()"
+          [class.btn--secondary]="soloPendientes()"
+          (click)="cambiarFiltro(false)"
+        >
+          Todas las recetas
+        </button>
+      </div>
+    </div>
+
+    <div class="hero-cuidador__arte">
+      <img
+        src="/assets/images/cuidado-familiar.svg"
+        alt="Ilustración de apoyo familiar y verificación en vivo"
+      />
+    </div>
+  </section>
+
+  @if (error()) {
+    <div class="alerta-inline alerta-inline--error" role="alert">{{ error() }}</div>
+  }
+  @if (mensajeExito()) {
+    <div class="alerta-inline alerta-inline--ok" role="status">{{ mensajeExito() }}</div>
+  }
+
+  @if (cargando()) {
+    <div class="panel skeleton-stack" aria-busy="true">
+      <div class="skeleton" style="height: 80px; width: 100%"></div>
+      <div class="skeleton" style="height: 220px; width: 100%"></div>
+    </div>
+  } @else if (recetas().length === 0) {
+    <div class="panel empty-visual">
+      <img src="/assets/images/cuidado-familiar.svg" alt="" />
+      <h3>Sin avisos pendientes de tu familiar</h3>
+    </div>
+  } @else {
+    <div class="cuidador-layout">
+      <aside class="cola-lista" aria-label="Recetas recibidas">
+        @for (receta of recetas(); track receta.id) {
+          <button
+            type="button"
+            class="panel cola-item"
+            [class.cola-item--activa]="seleccionadaId() === receta.id"
+            (click)="seleccionar(receta)"
+          >
+            <div class="cola-item__top">
+              <strong>Receta #{{ receta.id }}</strong>
+              <span
+                class="badge"
+                [class.badge--warn]="receta.estado === 'EN_REVISION'"
+                [class.badge--ok]="receta.estado === 'VALIDADA'"
+              >
+                {{ receta.estado === 'EN_REVISION' ? 'Por revisar' : 'Confirmada' }}
+              </span>
+            </div>
+            <div class="cola-item__paciente">{{ receta.pacienteNombre || 'Paciente' }}</div>
+            <div class="cola-item__meta">
+              <span>{{ receta.medicamentos.length }} med(s)</span>
+              @if ((receta.resumenAlertas?.graves || 0) > 0) {
+                <span class="badge badge--danger">{{ receta.resumenAlertas?.graves }} grave(s)</span>
+              }
+            </div>
+          </button>
+        }
+      </aside>
+
+      @if (seleccionada(); as receta) {
+        <section class="panel detalle-panel">
+          <div class="detalle-head">
+            <div>
+              <h2>Receta #{{ receta.id }} — {{ receta.pacienteNombre }}</h2>
+              <span class="texto-suave">
+                {{ receta.medicoEmisor || 'Receta personal' }} · <span class="mono">{{ receta.fechaEmision }}</span>
+              </span>
+            </div>
+            <span
+              class="badge"
+              [class.badge--warn]="receta.estado === 'EN_REVISION'"
+              [class.badge--ok]="receta.estado === 'VALIDADA'"
+            >
+              {{ receta.estado === 'EN_REVISION' ? 'Pendiente de apoyo' : 'Confirmada' }}
+            </span>
+          </div>
+
+          <div class="paciente-contexto">
+            <div>
+              <span class="ctx-label">Alergias:</span>
+              @if (receta.pacienteAlergias.length === 0) {
+                <span class="texto-suave">Ninguna</span>
+              } @else {
+                @for (al of receta.pacienteAlergias; track al) {
+                  <span class="badge badge--danger">{{ al }}</span>
+                }
+              }
+            </div>
+            <div>
+              <span class="ctx-label">Condiciones:</span>
+              @if (receta.pacienteCondiciones.length === 0) {
+                <span class="texto-suave">Ninguna</span>
+              } @else {
+                @for (cond of receta.pacienteCondiciones; track cond) {
+                  <span class="badge badge--neutral">{{ cond }}</span>
+                }
+              }
+            </div>
+          </div>
+
+          @if (receta.imagenRef) {
+            <div class="imagen-receta">
+              <img [src]="receta.imagenRef" alt="Imagen escaneada de la receta médica" />
+            </div>
+          }
+
+          @if ((receta.alertas?.length || 0) > 0) {
+            <div class="alertas-bloque">
+              <h3>Alertas detectadas</h3>
+              @for (alerta of receta.alertas || []; track alerta.medicamentoA + alerta.medicamentoB + alerta.tipo) {
+                <div
+                  class="alerta-fila"
+                  [class.alerta-fila--grave]="alerta.severidad === 'GRAVE'"
+                  [class.alerta-fila--moderada]="alerta.severidad === 'MODERADA'"
+                >
+                  <div class="alerta-par">
+                    <span class="par-pill">{{ alerta.medicamentoA }}</span>
+                    <span class="par-choque">⇄</span>
+                    <span class="par-pill">{{ alerta.medicamentoB }}</span>
+                    <span
+                      class="badge"
+                      [class.badge--danger]="alerta.severidad === 'GRAVE'"
+                      [class.badge--warn]="alerta.severidad === 'MODERADA'"
+                      [class.badge--neutral]="alerta.severidad === 'LEVE'"
+                    >
+                      {{ alerta.tipo }} · {{ alerta.severidad }}
+                    </span>
+                  </div>
+                  <p>{{ alerta.explicacion }}</p>
+                </div>
+              }
+            </div>
+          }
+
+          <datalist id="catalogo-principios">
+            @for (cat of catalogo(); track cat.id) {
+              <option [value]="cat.principioActivo">{{ cat.nombreComercial }} ({{ cat.concentracion }})</option>
+            }
+          </datalist>
+
+          <form class="validacion-form" (ngSubmit)="confirmarRevision()">
+            <h3>Verificar medicamentos</h3>
+
+            @for (med of receta.medicamentos; track med.id; let i = $index) {
+              <div class="med-rev-card">
+                <div class="med-rev-card__head">
+                  <strong>Medicamento #{{ i + 1 }}</strong>
+                  <span
+                    class="badge"
+                    [class.badge--ok]="med.confianza === 'ALTA'"
+                    [class.badge--warn]="med.confianza === 'MEDIA'"
+                    [class.badge--danger]="med.confianza === 'BAJA'"
+                  >
+                    OCR {{ med.confianza.toLowerCase() }}
+                  </span>
+                </div>
+
+                @if (med.candidatos.length > 0) {
+                  <div class="cands-rapidos">
+                    <span class="texto-suave">Opciones sugeridas:</span>
+                    @for (cand of med.candidatos; track cand.principioActivo + cand.nombre) {
+                      <button
+                        type="button"
+                        class="chip-cand"
+                        (click)="aplicarCandidato(i, cand)"
+                      >
+                        {{ cand.nombre }} ({{ cand.principioActivo }})
+                      </button>
+                    }
+                  </div>
+                }
+
+                <div class="rev-grid">
+                  <div class="campo">
+                    <label>Nombre en receta</label>
+                    <input [name]="'nom_' + i" [(ngModel)]="correcciones[i].nombreLeido" required />
+                  </div>
+                  <div class="campo">
+                    <label>Principio activo</label>
+                    <input
+                      [name]="'pa_' + i"
+                      list="catalogo-principios"
+                      [(ngModel)]="correcciones[i].principioActivo"
+                      required
+                    />
+                  </div>
+                  <div class="campo">
+                    <label>Dosis</label>
+                    <input [name]="'dos_' + i" [(ngModel)]="correcciones[i].dosis" required />
+                  </div>
+                  <div class="campo">
+                    <label>Frecuencia (horas)</label>
+                    <input
+                      type="number"
+                      min="1"
+                      max="168"
+                      [name]="'frec_' + i"
+                      [(ngModel)]="correcciones[i].frecuenciaHoras"
+                      required
+                    />
+                  </div>
+                  <div class="campo">
+                    <label>Duración (días)</label>
+                    <input
+                      type="number"
+                      min="1"
+                      max="365"
+                      [name]="'dur_' + i"
+                      [(ngModel)]="correcciones[i].duracionDias"
+                      required
+                    />
+                  </div>
+                  <div class="campo">
+                    <label>Nota de toma</label>
+                    <input [name]="'ins_' + i" [(ngModel)]="correcciones[i].instrucciones" />
+                  </div>
+                </div>
+              </div>
+            }
+
+            <div class="campo">
+              <label for="comentario-cuidador">Mensaje para tu familiar</label>
+              <textarea
+                id="comentario-cuidador"
+                name="comentarioCuidador"
+                rows="3"
+                [(ngModel)]="comentarioCuidador"
+                placeholder="Ej. Ya revisé la receta contigo. Consulta al médico por la alergia a penicilina antes de iniciar."
+              ></textarea>
+            </div>
+
+            <div class="form-acciones">
+              <button type="submit" class="btn btn--ok" [disabled]="validando()">
+                {{ validando() ? 'Confirmando…' : 'Confirmar revisión y avisar al paciente' }}
+              </button>
+            </div>
+          </form>
+        </section>
+      }
+    </div>
+  }
+</div>

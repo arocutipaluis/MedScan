@@ -1,0 +1,215 @@
+<div class="pagina">
+  <!-- Banner visual con ilustración de calendario y métricas rápidas -->
+  <section class="panel hero-recetas">
+    <div class="hero-recetas__info">
+      <div class="hero-recetas__top">
+        <h1>Mis recetas y calendario</h1>
+        <a class="btn btn--primary btn--sm" routerLink="/escaner">+ Nueva receta</a>
+      </div>
+
+      <div class="kpis-mini">
+        <div class="kpi-pill">
+          <strong class="num">{{ totalActivas() }}</strong>
+          <span>Activas</span>
+        </div>
+        <div class="kpi-pill kpi-pill--warn">
+          <strong class="num">{{ totalEnRevision() }}</strong>
+          <span>En revisión</span>
+        </div>
+        <div class="kpi-pill kpi-pill--ok">
+          <strong class="num">{{ totalValidadas() }}</strong>
+          <span>Confirmadas</span>
+        </div>
+      </div>
+    </div>
+
+    <img
+      class="hero-recetas__img"
+      src="/assets/images/calendario-dosis.svg"
+      alt="Ilustración de calendario mensual de tratamientos y horarios diarios"
+    />
+  </section>
+
+  @if (error()) {
+    <div class="alerta-inline alerta-inline--error" role="alert">{{ error() }}</div>
+  }
+
+  @if (cargando()) {
+    <div class="panel skeleton-stack" aria-busy="true">
+      <div class="skeleton" style="height: 260px; width: 100%"></div>
+      <div class="skeleton" style="height: 110px; width: 100%"></div>
+    </div>
+  } @else {
+    <!-- Calendario mensual interactivo de tratamientos -->
+    <section class="calendario-layout">
+      <div class="panel cal-panel">
+        <div class="cal-head">
+          <h2 class="cal-mes">{{ tituloMes() }}</h2>
+          <div class="cal-nav">
+            <button type="button" class="btn btn--secondary btn--sm" (click)="cambiarMes(-1)" aria-label="Mes anterior">‹</button>
+            <button type="button" class="btn btn--secondary btn--sm" (click)="irAHoy()">Hoy</button>
+            <button type="button" class="btn btn--secondary btn--sm" (click)="cambiarMes(1)" aria-label="Mes siguiente">›</button>
+          </div>
+        </div>
+
+        <div class="cal-semana">
+          @for (d of diasSemana; track d) {
+            <span>{{ d }}</span>
+          }
+        </div>
+
+        <div class="cal-grid">
+          @for (celda of celdasCalendario(); track celda.fechaIso) {
+            <button
+              type="button"
+              class="cal-dia"
+              [class.cal-dia--fuera]="!celda.esMesActual"
+              [class.cal-dia--hoy]="celda.esHoy"
+              [class.cal-dia--sel]="fechaSeleccionada() === celda.fechaIso"
+              [class.cal-dia--activo]="celda.cantidadMeds > 0"
+              (click)="seleccionarFecha(celda.fechaIso)"
+            >
+              <span class="cal-dia__num mono">{{ celda.dia }}</span>
+              @if (celda.colores.length > 0) {
+                <span class="cal-dots">
+                  @for (color of celda.colores; track color) {
+                    <span class="cal-dot" [style.background]="color"></span>
+                  }
+                </span>
+              }
+            </button>
+          }
+        </div>
+      </div>
+
+      <!-- Detalle visual del día seleccionado en el calendario -->
+      <aside class="panel dia-detalle">
+        <div class="dia-detalle__head">
+          <div>
+            <span class="dia-etiqueta">Tratamientos del día</span>
+            <h2 class="mono">{{ fechaSeleccionada() }}</h2>
+          </div>
+          <a
+            class="btn btn--primary btn--sm"
+            [routerLink]="['/cronograma']"
+            [queryParams]="{ fecha: fechaSeleccionada() }"
+          >
+            Ver horarios
+          </a>
+        </div>
+
+        @if (medicamentosFechaSeleccionada().length === 0) {
+          <div class="dia-vacio">
+            <strong>Sin dosis programadas</strong>
+            <span>Selecciona otro día marcado en el calendario.</span>
+          </div>
+        } @else {
+          <div class="dia-meds">
+            @for (item of medicamentosFechaSeleccionada(); track item.med.id) {
+              <div class="dia-med-card">
+                <div class="dia-med-card__top">
+                  <strong>{{ item.med.nombreLeido }}</strong>
+                  <span class="badge badge--accent mono">Día {{ item.diaTratamiento }}/{{ item.med.duracionDias }}</span>
+                </div>
+                <div class="dia-med-card__meta">
+                  <span class="mono">{{ item.med.dosis }} · c/{{ item.med.frecuenciaHoras }}h</span>
+                  <span>Receta #{{ item.recetaId }}</span>
+                </div>
+              </div>
+            }
+          </div>
+        }
+      </aside>
+    </section>
+
+    <!-- Tarjetas visuales de recetas guardadas -->
+    @if (recetas().length === 0) {
+      <div class="estado-vacio">
+        <h3>Sin recetas registradas</h3>
+        <a class="btn btn--primary" routerLink="/escaner">Escanear primera receta</a>
+      </div>
+    } @else {
+      <section class="recetas-grid">
+        @for (receta of recetas(); track receta.id) {
+          <article class="panel receta-card" [class.receta-card--archivada]="!receta.activa">
+            <div class="receta-thumb">
+              <img
+                [src]="receta.imagenRef || '/assets/images/escaner-hero.svg'"
+                [alt]="'Vista de la receta #' + receta.id"
+              />
+              <span
+                class="badge thumb-estado"
+                [class.badge--ok]="receta.estado === 'VALIDADA'"
+                [class.badge--warn]="receta.estado === 'EN_REVISION'"
+                [class.badge--accent]="receta.estado === 'PROCESADA'"
+              >
+                {{
+                  receta.estado === 'VALIDADA'
+                    ? 'Confirmada'
+                    : receta.estado === 'EN_REVISION'
+                      ? 'En revisión'
+                      : 'Procesada'
+                }}
+              </span>
+            </div>
+
+            <div class="receta-body">
+              <div class="receta-card__top">
+                <div>
+                  <h3>Receta #{{ receta.id }}</h3>
+                  <div class="receta-card__meta">
+                    <span>{{ receta.medicoEmisor || 'Receta personal' }}</span>
+                    <span class="mono">{{ receta.fechaEmision }} → {{ fechaFinReceta(receta) }}</span>
+                  </div>
+                </div>
+
+                <div class="receta-card__alertas">
+                  @if ((receta.resumenAlertas?.graves || 0) > 0) {
+                    <span class="badge badge--danger">{{ receta.resumenAlertas?.graves }} grave(s)</span>
+                  }
+                  @if (!receta.activa) {
+                    <span class="badge badge--neutral">Archivada</span>
+                  }
+                </div>
+              </div>
+
+              <div class="meds-chips">
+                @for (med of receta.medicamentos; track med.id) {
+                  <span class="med-pill" [class.med-pill--duda]="med.confianza === 'BAJA'">
+                    <strong>{{ med.nombreLeido }}</strong>
+                    <span class="mono">{{ med.dosis }} · c/{{ med.frecuenciaHoras }}h</span>
+                  </span>
+                }
+              </div>
+
+              @if (receta.comentarioRevisor) {
+                <p class="cuidador-nota">
+                  <strong>{{ receta.revisadoPorNombre || 'Cuidador' }}:</strong>
+                  {{ receta.comentarioRevisor }}
+                </p>
+              }
+
+              <div class="receta-card__pie">
+                <a
+                  class="btn btn--secondary btn--sm"
+                  [routerLink]="['/escaner']"
+                  [queryParams]="{ recetaId: receta.id }"
+                >
+                  Abrir en escáner
+                </a>
+                <button
+                  type="button"
+                  class="btn btn--secondary btn--sm"
+                  [disabled]="actualizandoId() === receta.id"
+                  (click)="alternarActiva(receta)"
+                >
+                  {{ receta.activa ? 'Archivar' : 'Reactivar' }}
+                </button>
+              </div>
+            </div>
+          </article>
+        }
+      </section>
+    }
+  }
+</div>

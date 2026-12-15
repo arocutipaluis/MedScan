@@ -1,0 +1,117 @@
+<div class="pagina">
+  <section class="panel hero-perfil">
+    <div class="hero-perfil__info">
+      <h1>Mis alergias y perfil de salud</h1>
+      <div class="hero-badges">
+        <span class="badge badge--danger">{{ alergias().length }} alergia(s)</span>
+        <span class="badge badge--accent">{{ condiciones().length }} condición(es)</span>
+      </div>
+    </div>
+    <img
+      class="hero-perfil__img"
+      src="/assets/images/seguridad-ficha.svg"
+      alt="Escudo de protección de alergias y medicamentos"
+    />
+  </section>
+
+  @if (error()) {
+    <div class="alerta-inline alerta-inline--error" role="alert">{{ error() }}</div>
+  }
+  @if (exito()) {
+    <div class="alerta-inline alerta-inline--ok" role="status">{{ exito() }}</div>
+  }
+
+  @if (cargando()) {
+    <div class="panel skeleton-stack" aria-busy="true">
+      <div class="skeleton" style="height: 44px; width: 60%"></div>
+      <div class="skeleton" style="height: 88px; width: 100%"></div>
+    </div>
+  } @else {
+    <form class="panel perfil-form" (ngSubmit)="guardar()">
+      <div class="datos-grid">
+        <div class="campo">
+          <label for="perfil-nombre">Nombre completo</label>
+          <input id="perfil-nombre" name="nombre" [(ngModel)]="nombre" required />
+        </div>
+        <div class="campo">
+          <label for="perfil-email">Correo registrado</label>
+          <input id="perfil-email" name="email" [ngModel]="email" disabled />
+        </div>
+      </div>
+
+      <section class="bloque-chips">
+        <h2>Alergias a medicamentos</h2>
+
+        <div class="chips-activos">
+          @if (alergias().length === 0) {
+            <span class="texto-suave">Sin alergias registradas.</span>
+          } @else {
+            @for (item of alergias(); track item) {
+              <span class="chip chip--alergia">
+                {{ item }}
+                <button type="button" (click)="quitarAlergia(item)" aria-label="Quitar alergia">×</button>
+              </span>
+            }
+          }
+        </div>
+
+        <div class="agregar-fila">
+          <input
+            type="text"
+            name="nuevaAlergia"
+            [(ngModel)]="nuevaAlergia"
+            placeholder="Añadir alergia (ej. Penicilina, Ibuprofeno)"
+            (keydown.enter)="$event.preventDefault(); agregarAlergia()"
+          />
+          <button type="button" class="btn btn--secondary" (click)="agregarAlergia()">Añadir</button>
+        </div>
+
+        <div class="sugerencias">
+          @for (sug of sugerenciasAlergias; track sug) {
+            <button type="button" class="chip-sug" (click)="agregarAlergia(sug)">+ {{ sug }}</button>
+          }
+        </div>
+      </section>
+
+      <section class="bloque-chips">
+        <h2>Condiciones crónicas</h2>
+
+        <div class="chips-activos">
+          @if (condiciones().length === 0) {
+            <span class="texto-suave">Sin condiciones registradas.</span>
+          } @else {
+            @for (item of condiciones(); track item) {
+              <span class="chip">
+                {{ item }}
+                <button type="button" (click)="quitarCondicion(item)" aria-label="Quitar condición">×</button>
+              </span>
+            }
+          }
+        </div>
+
+        <div class="agregar-fila">
+          <input
+            type="text"
+            name="nuevaCondicion"
+            [(ngModel)]="nuevaCondicion"
+            placeholder="Añadir condición (ej. Hipertensión, Gastritis)"
+            (keydown.enter)="$event.preventDefault(); agregarCondicion()"
+          />
+          <button type="button" class="btn btn--secondary" (click)="agregarCondicion()">Añadir</button>
+        </div>
+
+        <div class="sugerencias">
+          @for (sug of sugerenciasCondiciones; track sug) {
+            <button type="button" class="chip-sug" (click)="agregarCondicion(sug)">+ {{ sug }}</button>
+          }
+        </div>
+      </section>
+
+      <div class="form-pie">
+        <button type="submit" class="btn btn--primary" [disabled]="guardando()">
+          {{ guardando() ? 'Guardando…' : 'Guardar perfil' }}
+        </button>
+      </div>
+    </form>
+  }
+</div>

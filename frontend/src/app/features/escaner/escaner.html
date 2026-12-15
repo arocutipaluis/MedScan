@@ -1,0 +1,413 @@
+<div class="pagina">
+  <!-- Banner visual compacto con ilustración y flujo de pasos -->
+  <section class="panel hero-visual">
+    <div class="hero-visual__info">
+      <div class="hero-visual__top">
+        <h1>Escáner visual de recetas</h1>
+        <div class="hero-chips">
+          @if ((auth.usuario()?.alergias?.length || 0) > 0) {
+            <span class="badge badge--danger">
+              Alergias: {{ auth.usuario()?.alergias?.join(', ') }}
+            </span>
+          }
+          <a class="btn btn--secondary btn--sm" routerLink="/recetas">Ver calendario</a>
+        </div>
+      </div>
+
+      <div class="pasos-strip" aria-label="Progreso del escaneo">
+        <div class="paso" [class.paso--ok]="pasoActivo() >= 1">
+          <span class="paso__num">1</span>
+          <span>Cargar foto</span>
+        </div>
+        <div class="paso-linea" [class.paso-linea--ok]="pasoActivo() >= 2"></div>
+        <div class="paso" [class.paso--ok]="pasoActivo() >= 2">
+          <span class="paso__num">2</span>
+          <span>Realzar tinta</span>
+        </div>
+        <div class="paso-linea" [class.paso-linea--ok]="pasoActivo() >= 3"></div>
+        <div class="paso" [class.paso--ok]="pasoActivo() >= 3">
+          <span class="paso__num">3</span>
+          <span>Semáforo y dosis</span>
+        </div>
+      </div>
+    </div>
+
+    <img
+      class="hero-visual__img"
+      src="/assets/images/escaner-hero.svg"
+      alt="Ilustración del escaneo óptico de una receta médica hacia tarjetas digitales"
+    />
+  </section>
+
+  @if (error()) {
+    <div class="alerta-inline alerta-inline--error" role="alert">{{ error() }}</div>
+  }
+  @if (mensajeExito()) {
+    <div class="alerta-inline alerta-inline--ok" role="status">{{ mensajeExito() }}</div>
+  }
+
+  <div class="split-layout">
+    <!-- Columna izquierda: Foto original + Preprocesamiento HTML5 Canvas -->
+    <section class="panel visor-panel">
+      <div class="carga-acciones">
+        <label class="btn btn--secondary btn-archivo">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M12 16V4m0 0l-4 4m4-4l4 4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+          Subir foto
+          <input type="file" accept="image/*" (change)="alSeleccionarArchivo($event)" hidden />
+        </label>
+
+        <button
+          type="button"
+          class="btn btn--primary"
+          [disabled]="escaneando() || (!tieneImagen() && !escenarioDemoActivo())"
+          (click)="analizarReceta()"
+        >
+          {{ escaneando() ? 'Analizando…' : 'Analizar receta' }}
+        </button>
+      </div>
+
+      <!-- Tarjetas visuales de muestra rápida -->
+      <div class="muestras-grid">
+        <button
+          type="button"
+          class="muestra-card muestra-card--danger"
+          [class.muestra-card--sel]="escenarioDemoActivo() === 'riesgo_completo'"
+          (click)="cargarMuestra('riesgo_completo')"
+        >
+          <span class="muestra-card__dot"></span>
+          <strong>Alergia + Interacción grave</strong>
+          <span>Amoxicilina · Naproxeno</span>
+        </button>
+
+        <button
+          type="button"
+          class="muestra-card muestra-card--warn"
+          [class.muestra-card--sel]="escenarioDemoActivo() === 'duda_manuscrita'"
+          (click)="cargarMuestra('duda_manuscrita')"
+        >
+          <span class="muestra-card__dot"></span>
+          <strong>Letra dudosa (Top-3)</strong>
+          <span>Candidatos probables</span>
+        </button>
+
+        <button
+          type="button"
+          class="muestra-card muestra-card--ok"
+          [class.muestra-card--sel]="escenarioDemoActivo() === 'receta_segura'"
+          (click)="cargarMuestra('receta_segura')"
+        >
+          <span class="muestra-card__dot"></span>
+          <strong>Receta segura</strong>
+          <span>Paracetamol · Cetirizina</span>
+        </button>
+      </div>
+
+      <div class="canvas-marco" [class.canvas-marco--vacio]="!tieneImagen()">
+        <canvas #canvasPreview [class.oculto]="!tieneImagen()"></canvas>
+        @if (!tieneImagen()) {
+          <div class="canvas-placeholder">
+            <img src="/assets/images/escaner-hero.svg" alt="" class="placeholder-art" />
+            <strong>Sube una receta o elige una muestra</strong>
+          </div>
+        }
+      </div>
+
+      <div class="filtros-panel">
+        <div class="filtros-fila">
+          <label class="pill-toggle" [class.pill-toggle--on]="filtroGrises() && !verOriginal()">
+            <input
+              type="checkbox"
+              [ngModel]="filtroGrises()"
+              (ngModelChange)="filtroGrises.set($event); actualizarFiltros()"
+              [disabled]="!tieneImagen()"
+              hidden
+            />
+            Escala de grises
+          </label>
+
+          <label class="pill-toggle" [class.pill-toggle--on]="filtroBinarizar() && !verOriginal()">
+            <input
+              type="checkbox"
+              [ngModel]="filtroBinarizar()"
+              (ngModelChange)="filtroBinarizar.set($event); actualizarFiltros()"
+              [disabled]="!tieneImagen()"
+              hidden
+            />
+            Tinta nítida
+          </label>
+
+          <label class="pill-toggle" [class.pill-toggle--on]="verOriginal()">
+            <input
+              type="checkbox"
+              [ngModel]="verOriginal()"
+              (ngModelChange)="verOriginal.set($event); actualizarFiltros()"
+              [disabled]="!tieneImagen()"
+              hidden
+            />
+            Original
+          </label>
+        </div>
+
+        <label class="slider-label">
+          <span>Contraste <strong class="mono">{{ filtroContraste() }}%</strong></span>
+          <input
+            type="range"
+            min="100"
+            max="220"
+            step="5"
+            [ngModel]="filtroContraste()"
+            (ngModelChange)="filtroContraste.set(+$event); actualizarFiltros()"
+            [disabled]="!tieneImagen() || verOriginal()"
+          />
+        </label>
+      </div>
+    </section>
+
+    <!-- Columna derecha: Semáforo visual + Tarjetas gráficas de medicamentos -->
+    <section class="resultados-col">
+      @if (escaneando()) {
+        <div class="panel skeleton-stack" aria-busy="true">
+          <div class="skeleton" style="height: 24px; width: 45%"></div>
+          <div class="skeleton" style="height: 86px; width: 100%"></div>
+          <div class="skeleton" style="height: 120px; width: 100%"></div>
+        </div>
+      } @else if (!recetaActual()) {
+        <div class="panel empty-visual">
+          <img src="/assets/images/seguridad-ficha.svg" alt="Escudo de verificación de medicamentos" />
+          <h3>Listo para analizar tu receta</h3>
+          <p>Elige una muestra o sube una foto a la izquierda y pulsa <strong>Analizar receta</strong>.</p>
+        </div>
+      } @else {
+        @let receta = recetaActual()!;
+
+        <!-- Semáforo visual de seguridad -->
+        <section
+          class="panel alertas-panel"
+          [class.alertas-panel--grave]="resumenAlertas().graves > 0"
+          [class.alertas-panel--moderada]="resumenAlertas().graves === 0 && resumenAlertas().moderadas > 0"
+          [class.alertas-panel--segura]="resumenAlertas().total === 0"
+        >
+          <div class="panel-head">
+            <h2>Semáforo de seguridad</h2>
+            <div class="semaforo-contadores">
+              @if (resumenAlertas().graves > 0) {
+                <span class="badge badge--danger">{{ resumenAlertas().graves }} grave(s)</span>
+              }
+              @if (resumenAlertas().moderadas > 0) {
+                <span class="badge badge--warn">{{ resumenAlertas().moderadas }} moderada(s)</span>
+              }
+              @if (resumenAlertas().total === 0) {
+                <span class="badge badge--ok">Sin riesgos detectados</span>
+              }
+            </div>
+          </div>
+
+          @if (alertas().length > 0) {
+            <div class="alertas-lista">
+              @for (alerta of alertas(); track alerta.medicamentoA + alerta.medicamentoB + alerta.tipo) {
+                <article
+                  class="alerta-card"
+                  [class.alerta-card--grave]="alerta.severidad === 'GRAVE'"
+                  [class.alerta-card--moderada]="alerta.severidad === 'MODERADA'"
+                >
+                  <div class="alerta-visual-par">
+                    <span class="par-pill">{{ alerta.medicamentoA }}</span>
+                    <span class="par-choque" aria-hidden="true">⇄</span>
+                    <span class="par-pill">{{ alerta.medicamentoB }}</span>
+                    <span
+                      class="badge"
+                      [class.badge--danger]="alerta.severidad === 'GRAVE'"
+                      [class.badge--warn]="alerta.severidad === 'MODERADA'"
+                      [class.badge--neutral]="alerta.severidad === 'LEVE'"
+                    >
+                      {{ alerta.tipo }} · {{ alerta.severidad }}
+                    </span>
+                  </div>
+                  <p class="alerta-exp">{{ alerta.explicacion }}</p>
+                  <p class="alerta-rec">{{ alerta.recomendacion }}</p>
+                </article>
+              }
+            </div>
+          }
+        </section>
+
+        <!-- Barra de estado de receta + botón de apoyo al Cuidador Familiar -->
+        <section class="panel receta-meta">
+          <div class="receta-meta__info">
+            <div class="receta-meta__linea">
+              <strong>Receta #{{ receta.id }}</strong>
+              <span
+                class="badge"
+                [class.badge--ok]="receta.estado === 'VALIDADA'"
+                [class.badge--warn]="receta.estado === 'EN_REVISION'"
+                [class.badge--accent]="receta.estado === 'PROCESADA'"
+              >
+                {{
+                  receta.estado === 'VALIDADA'
+                    ? 'Confirmada con cuidador'
+                    : receta.estado === 'EN_REVISION'
+                      ? 'Esperando apoyo familiar'
+                      : 'Procesada'
+                }}
+              </span>
+              <span class="mono fecha-chip">{{ receta.fechaEmision }}</span>
+            </div>
+            <span class="texto-suave">{{ receta.medicoEmisor || 'Receta personal' }}</span>
+            @if (receta.comentarioRevisor) {
+              <div class="comentario-cuidador">
+                <strong>{{ receta.revisadoPorNombre || 'Cuidador' }}:</strong> {{ receta.comentarioRevisor }}
+              </div>
+            }
+          </div>
+
+          <div class="receta-meta__acciones">
+            @if (receta.estado !== 'VALIDADA') {
+              <button
+                type="button"
+                class="btn btn--secondary"
+                [disabled]="solicitandoRevision()"
+                (click)="solicitarApoyoCuidador()"
+              >
+                {{
+                  solicitandoRevision()
+                    ? 'Avisando…'
+                    : receta.estado === 'EN_REVISION'
+                      ? 'Reenviar a mi cuidador'
+                      : 'Pedir apoyo a mi cuidador'
+                }}
+              </button>
+            }
+          </div>
+        </section>
+
+        <!-- Tarjetas gráficas de medicamentos -->
+        <section class="meds-lista">
+          @for (med of receta.medicamentos; track med.id) {
+            <article class="panel med-card" [class.med-card--duda]="med.confianza === 'BAJA'">
+              @if (editandoMedId() === med.id) {
+                <form class="med-edit-form" (ngSubmit)="guardarEdicion(med)">
+                  <div class="edit-grid">
+                    <div class="campo">
+                      <label>Nombre en receta</label>
+                      <input name="nombreLeido" [(ngModel)]="borrador.nombreLeido" required />
+                    </div>
+                    <div class="campo">
+                      <label>Principio activo</label>
+                      <input name="principioActivo" [(ngModel)]="borrador.principioActivo" required />
+                    </div>
+                    <div class="campo">
+                      <label>Dosis</label>
+                      <input name="dosis" [(ngModel)]="borrador.dosis" required />
+                    </div>
+                    <div class="campo">
+                      <label>Cada (horas)</label>
+                      <input type="number" min="1" max="168" name="frecuenciaHoras" [(ngModel)]="borrador.frecuenciaHoras" required />
+                    </div>
+                    <div class="campo">
+                      <label>Duración (días)</label>
+                      <input type="number" min="1" max="365" name="duracionDias" [(ngModel)]="borrador.duracionDias" required />
+                    </div>
+                    <div class="campo">
+                      <label>Indicaciones</label>
+                      <input name="instrucciones" [(ngModel)]="borrador.instrucciones" />
+                    </div>
+                  </div>
+                  <div class="edit-acciones">
+                    <button type="submit" class="btn btn--primary btn--sm" [disabled]="guardandoMedId() === med.id">
+                      Guardar
+                    </button>
+                    <button type="button" class="btn btn--secondary btn--sm" (click)="cancelarEdicion()">
+                      Cancelar
+                    </button>
+                  </div>
+                </form>
+              } @else {
+                <div class="med-card__top">
+                  <div class="med-identidad">
+                    <span class="med-icono" aria-hidden="true">
+                      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <rect x="4" y="9" width="16" height="6" rx="3" transform="rotate(-35 12 12)" />
+                        <line x1="9.5" y1="9.5" x2="14.5" y2="14.5" />
+                      </svg>
+                    </span>
+                    <div>
+                      <h3 class="med-nombre">{{ med.nombreLeido }}</h3>
+                      <div class="med-principio">{{ med.principioActivo }}</div>
+                    </div>
+                  </div>
+
+                  <div class="med-badges">
+                    <div class="conf-meter" [title]="'Confianza OCR: ' + med.confianza">
+                      <span class="conf-bar conf-bar--on" [class.conf-bar--danger]="med.confianza === 'BAJA'" [class.conf-bar--warn]="med.confianza === 'MEDIA'"></span>
+                      <span class="conf-bar" [class.conf-bar--on]="med.confianza !== 'BAJA'" [class.conf-bar--warn]="med.confianza === 'MEDIA'"></span>
+                      <span class="conf-bar" [class.conf-bar--on]="med.confianza === 'ALTA'"></span>
+                    </div>
+                    <button type="button" class="btn btn--secondary btn--sm" (click)="abrirEdicion(med)">
+                      Editar
+                    </button>
+                  </div>
+                </div>
+
+                <div class="med-pauta">
+                  <div class="pauta-item">
+                    <span>Dosis</span>
+                    <strong class="mono">{{ med.dosis }}</strong>
+                  </div>
+                  <div class="pauta-item">
+                    <span>Frecuencia</span>
+                    <strong class="mono">c/{{ med.frecuenciaHoras }}h</strong>
+                  </div>
+                  <div class="pauta-item">
+                    <span>Duración</span>
+                    <strong class="mono">{{ med.duracionDias }} días</strong>
+                  </div>
+                </div>
+
+                <div class="horarios-chips">
+                  @for (h of horariosEstimados(med.frecuenciaHoras); track h) {
+                    <span class="hora-chip mono">{{ h }}</span>
+                  }
+                  @if (med.instrucciones) {
+                    <span class="instr-chip">{{ med.instrucciones }}</span>
+                  }
+                </div>
+
+                @if (med.candidatos.length > 0 && med.confianza !== 'ALTA') {
+                  <div class="candidatos-box">
+                    <div class="candidatos-box__titulo">
+                      Elige el medicamento más probable (Top-3):
+                    </div>
+                    <div class="candidatos-botones">
+                      @for (cand of med.candidatos; track cand.principioActivo + cand.nombre) {
+                        <button
+                          type="button"
+                          class="btn-candidato"
+                          [disabled]="guardandoMedId() === med.id"
+                          (click)="elegirCandidato(med, cand)"
+                        >
+                          <div class="cand-top">
+                            <strong>{{ cand.nombre }}</strong>
+                            @if (cand.probabilidad) {
+                              <span class="mono">{{ cand.probabilidad * 100 | number: '1.0-0' }}%</span>
+                            }
+                          </div>
+                          @if (cand.probabilidad) {
+                            <div class="cand-bar">
+                              <div class="cand-bar__fill" [style.width.%]="cand.probabilidad * 100"></div>
+                            </div>
+                          }
+                        </button>
+                      }
+                    </div>
+                  </div>
+                }
+              }
+            </article>
+          }
+        </section>
+      }
+    </section>
+  </div>
+</div>

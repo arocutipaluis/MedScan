@@ -1,0 +1,213 @@
+<div class="auth-pagina">
+  <img class="auth-fondo" src="/assets/images/login-bg.svg" alt="" aria-hidden="true" />
+
+  <div class="auth-contenedor">
+    <!-- Columna izquierda: Escaparate visual con foto real + pilares gráficos -->
+    <section class="auth-visual">
+      <div class="auth-marca">
+        <span class="auth-marca__icono" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+            <rect x="3" y="3" width="18" height="18" rx="5" stroke="currentColor" stroke-width="2" />
+            <path d="M12 7v10M7 12h10" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" />
+          </svg>
+        </span>
+        <div>
+          <strong class="auth-marca__nombre">MedScan</strong>
+          <span class="auth-marca__sub">Asistente visual de recetas y tomas en casa</span>
+        </div>
+      </div>
+
+      <div class="foto-tarjeta">
+        <img
+          src="/assets/images/cuidado-photo.jpg"
+          alt="Familiar acompañando a un paciente en casa con sus tratamientos"
+        />
+        <div class="foto-tarjeta__overlay">
+          <span class="foto-pill">Uso personal y familiar</span>
+          <h1>Tus recetas claras, tus tomas en calendario y alertas al instante</h1>
+        </div>
+      </div>
+
+      <div class="pilares-grid">
+        <div class="pilar">
+          <span class="pilar__ico" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M4 7V5a1 1 0 0 1 1-1h2M17 4h2a1 1 0 0 1 1 1v2M20 17v2a1 1 0 0 1-1 1h-2M7 20H5a1 1 0 0 1-1-1v-2M7 12h10" stroke-linecap="round" />
+            </svg>
+          </span>
+          <strong>Escáner Canvas</strong>
+          <span>Realza tinta manuscrita</span>
+        </div>
+
+        <div class="pilar">
+          <span class="pilar__ico pilar__ico--warn" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M12 3l8 4v6c0 5-3.5 7.5-8 9-4.5-1.5-8-4-8-9V7l8-4z" />
+              <path d="M12 8v4M12 16h.01" stroke-linecap="round" />
+            </svg>
+          </span>
+          <strong>Semáforo seguro</strong>
+          <span>Alergias y choques</span>
+        </div>
+
+        <div class="pilar">
+          <span class="pilar__ico pilar__ico--ok" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="3" y="5" width="18" height="16" rx="3" />
+              <path d="M8 3v4M16 3v4M3 10h18M9 15l2 2 4-4" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </span>
+          <strong>Calendario PWA</strong>
+          <span>Tomas incluso offline</span>
+        </div>
+      </div>
+
+      <div class="auth-aviso">
+        Herramienta personal informativa. No realiza diagnósticos ni reemplaza al médico.
+      </div>
+    </section>
+
+    <!-- Columna derecha: Tarjeta limpia de acceso + accesos visuales por rol -->
+    <section class="panel auth-tarjeta">
+      <div class="auth-tarjeta__top">
+        <div class="tabs" role="tablist">
+          <button
+            type="button"
+            role="tab"
+            class="tab"
+            [class.tab--activo]="modo() === 'login'"
+            [attr.aria-selected]="modo() === 'login'"
+            (click)="cambiarModo('login')"
+          >
+            Iniciar sesión
+          </button>
+          <button
+            type="button"
+            role="tab"
+            class="tab"
+            [class.tab--activo]="modo() === 'registro'"
+            [attr.aria-selected]="modo() === 'registro'"
+            (click)="cambiarModo('registro')"
+          >
+            Crear cuenta
+          </button>
+        </div>
+
+        <button type="button" class="btn btn--secondary btn--sm" (click)="tema.alternar()">
+          {{ tema.tema() === 'dark' ? 'Claro' : 'Oscuro' }}
+        </button>
+      </div>
+
+      @if (error()) {
+        <div class="alerta-inline alerta-inline--error" role="alert">{{ error() }}</div>
+      }
+
+      @if (modo() === 'login') {
+        <form class="auth-form" (ngSubmit)="enviarLogin()">
+          <div class="campo">
+            <label for="login-email">Correo electrónico</label>
+            <input
+              id="login-email"
+              type="email"
+              name="email"
+              [(ngModel)]="email"
+              placeholder="paciente@medscan.pe"
+              autocomplete="email"
+              required
+            />
+          </div>
+
+          <div class="campo">
+            <label for="login-password">Contraseña</label>
+            <input
+              id="login-password"
+              type="password"
+              name="password"
+              [(ngModel)]="password"
+              placeholder="Mínimo 6 caracteres"
+              autocomplete="current-password"
+              required
+            />
+          </div>
+
+          <button type="submit" class="btn btn--primary auth-submit" [disabled]="cargando()">
+            {{ cargando() ? 'Verificando acceso…' : 'Ingresar a MedScan' }}
+          </button>
+        </form>
+
+        <div class="demo-bloque">
+          <div class="demo-bloque__titulo">
+            Acceso rápido de demostración · clave <span class="mono">123456</span>
+          </div>
+          <div class="demo-cards">
+            <button
+              type="button"
+              class="demo-card"
+              [disabled]="cargando()"
+              (click)="usarDemo('paciente')"
+            >
+              <span class="demo-card__avatar" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <circle cx="12" cy="8" r="4" />
+                  <path d="M5 20a7 7 0 0 1 14 0" stroke-linecap="round" />
+                </svg>
+              </span>
+              <span class="demo-card__info">
+                <strong>Entrar como Paciente</strong>
+                <span>Escáner, alertas y calendario</span>
+              </span>
+            </button>
+
+            <button
+              type="button"
+              class="demo-card"
+              [disabled]="cargando()"
+              (click)="usarDemo('cuidador')"
+            >
+              <span class="demo-card__avatar demo-card__avatar--care" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M12 21s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 5.5-7 10-7 10z" />
+                </svg>
+              </span>
+              <span class="demo-card__info">
+                <strong>Entrar como Cuidador</strong>
+                <span>Apoyo familiar en tiempo real</span>
+              </span>
+            </button>
+          </div>
+        </div>
+      } @else {
+        <form class="auth-form" (ngSubmit)="enviarRegistro()">
+          <div class="campo">
+            <label for="reg-nombre">Nombre completo</label>
+            <input id="reg-nombre" type="text" name="nombre" [(ngModel)]="nombre" placeholder="Ej. María Mendoza" required />
+          </div>
+
+          <div class="campo">
+            <label for="reg-email">Correo electrónico</label>
+            <input id="reg-email" type="email" name="email" [(ngModel)]="email" placeholder="correo@ejemplo.pe" required />
+          </div>
+
+          <div class="campo">
+            <label for="reg-password">Contraseña</label>
+            <input id="reg-password" type="password" name="password" [(ngModel)]="password" placeholder="Mínimo 6 caracteres" required />
+          </div>
+
+          <div class="campo">
+            <label for="reg-alergias">Alergias conocidas (opcional)</label>
+            <input id="reg-alergias" type="text" name="alergias" [(ngModel)]="alergiasTexto" placeholder="Penicilina, Sulfas, AINE" />
+          </div>
+
+          <div class="campo">
+            <label for="reg-condiciones">Condiciones crónicas (opcional)</label>
+            <input id="reg-condiciones" type="text" name="condiciones" [(ngModel)]="condicionesTexto" placeholder="Hipertensión, Gastritis" />
+          </div>
+
+          <button type="submit" class="btn btn--primary auth-submit" [disabled]="cargando()">
+            {{ cargando() ? 'Creando cuenta…' : 'Crear cuenta de paciente' }}
+          </button>
+        </form>
+      }
+    </section>
+  </div>
+</div>
