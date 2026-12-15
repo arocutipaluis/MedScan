@@ -2,7 +2,6 @@ import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { AuthService } from '../../../core/services/auth.service';
-import { TemaService } from '../../../core/services/tema.service';
 
 @Component({
   selector: 'app-login',
@@ -14,7 +13,6 @@ import { TemaService } from '../../../core/services/tema.service';
 export class Login implements OnInit {
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
-  protected readonly tema = inject(TemaService);
 
   protected readonly modo = signal<'login' | 'registro'>('login');
   protected readonly cargando = signal(false);

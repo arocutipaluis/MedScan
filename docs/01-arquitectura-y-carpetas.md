@@ -99,7 +99,7 @@ frontend/
 └── src/
     ├── index.html               # Carga tipografías Plus Jakarta Sans + IBM Plex Mono y manifiesto PWA
     ├── main.ts                  # Bootstrap standalone y registro del Service Worker
-    ├── styles.css               # Sistema de tokens clínicos Light/Dark y componentes base
+    ├── styles.css               # Sistema de tokens clínicos oscuros de alto contraste y componentes base
     └── app/
         ├── app.config.ts        # provideRouter + provideHttpClient(withInterceptors([httpInterceptor]))
         ├── app.routes.ts        # Rutas lazy-loaded con loadComponent, authGuard y roleGuard
@@ -109,7 +109,7 @@ frontend/
         │   ├── models/          # Contratos TypeScript estrictos (auth, receta, toma, catalogo)
         │   ├── guards/          # auth.guard.ts y role.guard.ts
         │   ├── interceptors/    # http.interceptor.ts (Bearer JWT + manejo 401/403/500)
-        │   └── services/        # auth, socket, recetas, tomas (con caché offline), catalogo, tema
+        │   └── services/        # auth, socket, recetas, tomas (con caché offline), catalogo
         └── features/
             ├── auth/login/      # Acceso con fondo ilustrado, fotografía familiar y tarjetas demo
             ├── escaner/         # Vista dividida Foto/Canvas HTML5 vs Semáforo visual y tarjetas Top-3
@@ -125,6 +125,6 @@ frontend/
 ## 4. Decisiones de diseño UX/UI (SaaS Clínico-Asistencial)
 
 - **Cero estética genérica ni administrativa:** No existe banner promocional, ni módulos de citas, inventario, stock o ventas. La aplicación abre directo en tareas operativas del paciente en casa.
-- **Paleta clínica de alto contraste:** Fondo neutro `#f6f8f7`, superficies limpias `#ffffff`, acento clínico `#0d6e6e` (con variante oscura completa vía `[data-theme='dark']`). Los colores semánticos (rojo `#c62828`, ámbar `#b36b00`, verde `#0f7f57`) se reservan únicamente para semáforos de severidad, confianza OCR y cumplimiento de tomas.
+- **Paleta clínica oscura exclusiva de alto contraste:** Fondo profundo `#091012`, tarjetas `#111b1e`, calendario destacado `#071318` con borde cian y acento clínico `#2ec4c4`. Los colores semánticos (rojo `#ff6b6b`, ámbar `#f5b43b`, verde `#34d399`) se reservan únicamente para semáforos de severidad, confianza OCR y cumplimiento de tomas.
 - **Tipografía legible para dosis:** `Plus Jakarta Sans` para lectura general e `IBM Plex Mono` con `font-variant-numeric: tabular-nums` para horarios, concentraciones y porcentajes de adherencia.
 - **Responsive verificado:** Sin desbordamiento horizontal en escritorio (`1440px`), tablet (`768px`) ni móvil (`375px`), con menú adaptativo y vistas divididas que apilan limpiamente en pantallas pequeñas.

@@ -3,91 +3,90 @@
 } @else {
   <div class="shell">
     <aside class="sidebar" aria-label="Navegación principal">
-      <div class="sidebar__marca">
+      <div class="sidebar__marca" [title]="auth.esCuidador() ? 'MedScan · Cuidador familiar' : 'MedScan · Asistente en casa'">
         <span class="marca-icono" aria-hidden="true">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none">
             <rect x="3" y="3" width="18" height="18" rx="5" stroke="currentColor" stroke-width="2" />
-            <path d="M12 7v10M7 12h10" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" />
+            <path d="M12 7v10M7 12h10" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" />
           </svg>
         </span>
-        <div>
-          <strong class="marca-titulo">MedScan</strong>
-          <span class="marca-rol">
-            {{ auth.esCuidador() ? 'Cuidador familiar' : 'Asistente en casa' }}
-          </span>
-        </div>
+        <strong class="marca-titulo">MedScan</strong>
       </div>
 
       <nav class="sidebar__nav">
         @for (item of navegacion(); track item.ruta) {
           <a
-            class="nav-link"
+            class="nav-tile"
             [routerLink]="item.ruta"
-            routerLinkActive="nav-link--activo"
+            routerLinkActive="nav-tile--activo"
           >
-            @switch (item.icono) {
-              @case ('scan') {
-                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <path d="M4 7V5a1 1 0 0 1 1-1h2M17 4h2a1 1 0 0 1 1 1v2M20 17v2a1 1 0 0 1-1 1h-2M7 20H5a1 1 0 0 1-1-1v-2" stroke-linecap="round" />
-                  <path d="M7 12h10" stroke-linecap="round" />
-                </svg>
+            <span class="nav-tile__ico" aria-hidden="true">
+              @switch (item.icono) {
+                @case ('scan') {
+                  <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+                    <path d="M4 7V5a1 1 0 0 1 1-1h2M17 4h2a1 1 0 0 1 1 1v2M20 17v2a1 1 0 0 1-1 1h-2M7 20H5a1 1 0 0 1-1-1v-2" stroke-linecap="round" />
+                    <path d="M6 12h12" stroke-linecap="round" stroke-width="2.2" />
+                    <rect x="8" y="8" width="8" height="8" rx="1.5" opacity="0.45" />
+                  </svg>
+                }
+                @case ('calendar') {
+                  <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+                    <rect x="3" y="5" width="18" height="16" rx="3" />
+                    <path d="M8 3v4M16 3v4M3 10h18" stroke-linecap="round" />
+                    <circle cx="8.5" cy="14.5" r="1.3" fill="currentColor" />
+                    <circle cx="12" cy="14.5" r="1.3" fill="currentColor" />
+                    <circle cx="15.5" cy="14.5" r="1.3" fill="currentColor" />
+                    <circle cx="8.5" cy="18" r="1.3" fill="currentColor" />
+                  </svg>
+                }
+                @case ('clock') {
+                  <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+                    <circle cx="12" cy="12" r="9" />
+                    <path d="M12 7v5l3.5 2.2" stroke-linecap="round" stroke-linejoin="round" />
+                  </svg>
+                }
+                @case ('user') {
+                  <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+                    <path d="M12 3l7.5 3.2V12c0 5-3.6 8.2-7.5 9.4C8.1 20.2 4.5 17 4.5 12V6.2L12 3z" />
+                    <path d="M9 12.2l2.1 2.1 4-4.2" stroke-linecap="round" stroke-linejoin="round" />
+                  </svg>
+                }
+                @case ('care') {
+                  <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+                    <path d="M12 20.8s-7.5-4.7-7.5-10.3a4.3 4.3 0 0 1 7.5-2.8 4.3 4.3 0 0 1 7.5 2.8c0 5.6-7.5 10.3-7.5 10.3z" />
+                  </svg>
+                }
+                @case ('book') {
+                  <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+                    <rect x="4" y="4" width="7" height="7" rx="2" />
+                    <rect x="13" y="4" width="7" height="7" rx="2" />
+                    <rect x="4" y="13" width="7" height="7" rx="2" />
+                    <rect x="13" y="13" width="7" height="7" rx="2" />
+                  </svg>
+                }
               }
-              @case ('clock') {
-                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <circle cx="12" cy="12" r="9" />
-                  <path d="M12 7v5l3 2" stroke-linecap="round" />
-                </svg>
-              }
-              @case ('calendar') {
-                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <rect x="3" y="5" width="18" height="16" rx="3" />
-                  <path d="M8 3v4M16 3v4M3 10h18" stroke-linecap="round" />
-                </svg>
-              }
-              @case ('user') {
-                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <path d="M12 3l7 3v6c0 5-3.5 8-7 9-3.5-1-7-4-7-9V6l7-3z" />
-                  <path d="M9.5 12l2 2 3.5-4" stroke-linecap="round" stroke-linejoin="round" />
-                </svg>
-              }
-              @case ('care') {
-                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <path d="M12 21s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 5.5-7 10-7 10z" />
-                </svg>
-              }
-              @case ('book') {
-                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <rect x="4" y="4" width="7" height="7" rx="2" />
-                  <rect x="13" y="4" width="7" height="7" rx="2" />
-                  <rect x="4" y="13" width="7" height="7" rx="2" />
-                  <rect x="13" y="13" width="7" height="7" rx="2" />
-                </svg>
-              }
-            }
-            <span>{{ item.etiqueta }}</span>
+            </span>
+            <span class="nav-tile__txt">{{ item.etiqueta }}</span>
           </a>
         }
       </nav>
 
       <div class="sidebar__pie">
-        <div class="estado-vivo">
+        <div class="estado-vivo" [title]="socket.conectado() ? 'Canal en vivo activo' : 'Reconectando…'">
           <span class="punto-vivo" [class.punto-vivo--on]="socket.conectado()"></span>
-          <span>{{ socket.conectado() ? 'Canal en vivo activo' : 'Reconectando…' }}</span>
+          <span>{{ socket.conectado() ? 'En vivo' : 'Offline' }}</span>
         </div>
 
-        <div class="usuario-box">
-          <div class="usuario-box__nombre">{{ auth.usuario()?.nombre }}</div>
-          <div class="usuario-box__email">{{ auth.usuario()?.email }}</div>
+        <div class="usuario-mini" [title]="(auth.usuario()?.nombre || '') + ' (' + (auth.usuario()?.email || '') + ')'">
+          <span class="usuario-mini__inicial">
+            {{ (auth.usuario()?.nombre || 'U').slice(0, 1).toUpperCase() }}
+          </span>
+          <span class="usuario-mini__nom">{{ (auth.usuario()?.nombre || '').split(' ')[0] }}</span>
         </div>
 
-        <div class="sidebar__acciones">
-          <button type="button" class="btn btn--secondary btn--sm" (click)="tema.alternar()">
-            {{ tema.tema() === 'dark' ? 'Claro' : 'Oscuro' }}
-          </button>
-          <button type="button" class="btn btn--secondary btn--sm" (click)="auth.cerrarSesion()">
-            Salir
-          </button>
-        </div>
+        <button type="button" class="btn btn--secondary btn--sm btn-salir" (click)="auth.cerrarSesion()">
+          Salir
+        </button>
       </div>
     </aside>
 
@@ -104,19 +103,14 @@
           <span class="punto-vivo" [class.punto-vivo--on]="socket.conectado()" title="Estado tiempo real"></span>
         </div>
 
-        <div class="topbar-movil__controles">
-          <button type="button" class="btn btn--secondary btn--sm" (click)="tema.alternar()">
-            {{ tema.tema() === 'dark' ? 'Claro' : 'Oscuro' }}
-          </button>
-          <button
-            type="button"
-            class="btn btn--secondary btn--sm"
-            (click)="alternarMenuMovil()"
-            [attr.aria-expanded]="menuMovilAbierto()"
-          >
-            {{ menuMovilAbierto() ? 'Cerrar' : 'Menú' }}
-          </button>
-        </div>
+        <button
+          type="button"
+          class="btn btn--secondary btn--sm"
+          (click)="alternarMenuMovil()"
+          [attr.aria-expanded]="menuMovilAbierto()"
+        >
+          {{ menuMovilAbierto() ? 'Cerrar' : 'Menú' }}
+        </button>
       </header>
 
       @if (menuMovilAbierto()) {

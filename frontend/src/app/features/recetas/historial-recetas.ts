@@ -66,7 +66,7 @@ export class HistorialRecetas implements OnInit, OnDestroy {
     const offsetLunes = (primerDia.getDay() + 6) % 7;
     const inicioGrid = new Date(anio, mes, 1 - offsetLunes);
 
-    const paleta = ['#0d6e6e', '#0f7f57', '#d97706', '#2563eb'];
+    const paleta = ['#2ec4c4', '#34d399', '#f5b43b', '#60a5fa'];
     const activas = this.recetas().filter((r) => r.activa);
     const celdas: CeldaCalendario[] = [];
 

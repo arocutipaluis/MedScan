@@ -7,10 +7,10 @@
 
 .hero-perfil {
   display: grid;
-  grid-template-columns: minmax(0, 1.3fr) 240px;
-  gap: 1rem;
+  grid-template-columns: minmax(0, 1.15fr) 310px;
+  gap: 1.1rem;
   align-items: center;
-  padding: 1rem 1.2rem;
+  padding: 1.1rem 1.25rem;
 }
 
 .hero-perfil__info {
@@ -27,10 +27,10 @@
 
 .hero-perfil__img {
   width: 100%;
-  height: 112px;
+  height: 150px;
   object-fit: cover;
-  border-radius: 12px;
-  border: 1px solid var(--color-line);
+  border-radius: 14px;
+  border: 1px solid rgba(46, 196, 196, 0.25);
 }
 
 .skeleton-stack {
