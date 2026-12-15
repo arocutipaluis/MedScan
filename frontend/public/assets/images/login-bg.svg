@@ -1,0 +1,88 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="bgSky" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0a3b3e"/>
+      <stop offset="48%" stop-color="#0d595c"/>
+      <stop offset="100%" stop-color="#122c34"/>
+    </linearGradient>
+    <radialGradient id="sunGlow" cx="20%" cy="18%" r="55%">
+      <stop offset="0%" stop-color="#5be0c8" stop-opacity="0.28"/>
+      <stop offset="60%" stop-color="#1e9c96" stop-opacity="0.08"/>
+      <stop offset="100%" stop-color="#0a3b3e" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="warmGlow" cx="85%" cy="82%" r="48%">
+      <stop offset="0%" stop-color="#f5c97a" stop-opacity="0.18"/>
+      <stop offset="100%" stop-color="#0d595c" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="paperGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.16"/>
+      <stop offset="100%" stop-color="#dff6f3" stop-opacity="0.05"/>
+    </linearGradient>
+    <linearGradient id="scanBeam" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#4ee6cf" stop-opacity="0"/>
+      <stop offset="50%" stop-color="#6ef5df" stop-opacity="0.85"/>
+      <stop offset="100%" stop-color="#4ee6cf" stop-opacity="0"/>
+    </linearGradient>
+    <pattern id="dotGrid" width="36" height="36" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1.2" fill="#9ff0e4" fill-opacity="0.16"/>
+    </pattern>
+  </defs>
+
+  <rect width="1440" height="900" fill="url(#bgSky)"/>
+  <rect width="1440" height="900" fill="url(#sunGlow)"/>
+  <rect width="1440" height="900" fill="url(#warmGlow)"/>
+  <rect width="1440" height="900" fill="url(#dotGrid)"/>
+
+  <!-- Soft organic light waves -->
+  <path d="M0 640 C260 540, 520 740, 820 620 C1080 516, 1260 660, 1440 590 L1440 900 L0 900 Z" fill="#08282c" fill-opacity="0.45"/>
+  <path d="M0 740 C320 660, 620 820, 960 720 C1180 655, 1340 735, 1440 700 L1440 900 L0 900 Z" fill="#061e22" fill-opacity="0.55"/>
+
+  <!-- Left decorative prescription & scan composition -->
+  <g transform="translate(88 120) rotate(-6)">
+    <rect x="0" y="0" width="320" height="410" rx="22" fill="url(#paperGrad)" stroke="#93ece0" stroke-opacity="0.28" stroke-width="1.5"/>
+    <!-- Rx emblem -->
+    <circle cx="52" cy="54" r="22" fill="#4de2ca" fill-opacity="0.18" stroke="#6ef5df" stroke-opacity="0.45"/>
+    <path d="M52 44v20M42 54h20" stroke="#a6fff0" stroke-width="3" stroke-linecap="round"/>
+    <rect x="90" y="42" width="140" height="10" rx="5" fill="#d9fff8" fill-opacity="0.42"/>
+    <rect x="90" y="60" width="94" height="8" rx="4" fill="#d9fff8" fill-opacity="0.22"/>
+    <line x1="30" y1="100" x2="290" y2="100" stroke="#93ece0" stroke-opacity="0.22"/>
+    <!-- Simulated prescription rows -->
+    <rect x="30" y="128" width="230" height="12" rx="6" fill="#ffffff" fill-opacity="0.26"/>
+    <rect x="30" y="152" width="175" height="9" rx="4.5" fill="#9ff0e4" fill-opacity="0.22"/>
+    <rect x="30" y="198" width="248" height="12" rx="6" fill="#ffffff" fill-opacity="0.26"/>
+    <rect x="30" y="222" width="150" height="9" rx="4.5" fill="#9ff0e4" fill-opacity="0.22"/>
+    <rect x="30" y="268" width="210" height="12" rx="6" fill="#ffffff" fill-opacity="0.22"/>
+    <rect x="30" y="292" width="135" height="9" rx="4.5" fill="#9ff0e4" fill-opacity="0.18"/>
+    <!-- Optical scan bar -->
+    <rect x="-12" y="176" width="344" height="4" rx="2" fill="url(#scanBeam)"/>
+    <rect x="0" y="176" width="320" height="42" fill="#4ee6cf" fill-opacity="0.08"/>
+  </g>
+
+  <!-- Floating clean pill & capsule geometry (top right & bottom left) -->
+  <g transform="translate(1150 96) rotate(24)" opacity="0.55">
+    <rect x="0" y="0" width="124" height="52" rx="26" fill="#ffffff" fill-opacity="0.14" stroke="#9cf5e7" stroke-opacity="0.35"/>
+    <path d="M62 0 H98 A26 26 0 0 1 98 52 H62 Z" fill="#4de2ca" fill-opacity="0.32"/>
+  </g>
+  <g transform="translate(1240 240)" opacity="0.45">
+    <circle cx="34" cy="34" r="34" fill="#ffffff" fill-opacity="0.12" stroke="#9cf5e7" stroke-opacity="0.32"/>
+    <line x1="12" y1="34" x2="56" y2="34" stroke="#9cf5e7" stroke-opacity="0.45" stroke-width="2"/>
+  </g>
+  <g transform="translate(168 650) rotate(-18)" opacity="0.48">
+    <rect x="0" y="0" width="96" height="40" rx="20" fill="#ffffff" fill-opacity="0.12" stroke="#9cf5e7" stroke-opacity="0.32"/>
+    <path d="M48 0 H76 A20 20 0 0 1 76 40 H48 Z" fill="#f5c97a" fill-opacity="0.3"/>
+  </g>
+
+  <!-- Calendar & shield subtle watermark right-bottom -->
+  <g transform="translate(1070 590)" opacity="0.28">
+    <rect x="0" y="0" width="230" height="195" rx="20" fill="#ffffff" fill-opacity="0.12" stroke="#a6fff0" stroke-opacity="0.35"/>
+    <rect x="0" y="0" width="230" height="44" rx="20" fill="#4de2ca" fill-opacity="0.24"/>
+    <circle cx="44" cy="84" r="10" fill="#6ef5df"/>
+    <circle cx="92" cy="84" r="10" fill="#6ef5df"/>
+    <circle cx="140" cy="84" r="10" fill="#f5c97a"/>
+    <circle cx="188" cy="84" r="10" fill="#ffffff" fill-opacity="0.3"/>
+    <circle cx="44" cy="134" r="10" fill="#6ef5df"/>
+    <circle cx="92" cy="134" r="10" fill="#ffffff" fill-opacity="0.3"/>
+    <circle cx="140" cy="134" r="10" fill="#6ef5df"/>
+    <circle cx="188" cy="134" r="10" fill="#ffffff" fill-opacity="0.3"/>
+  </g>
+</svg>

@@ -1,0 +1,16 @@
+{
+  "name": "MedScan — Asistente Personal de Recetas y Tomas",
+  "short_name": "MedScan",
+  "start_url": "/cronograma",
+  "display": "standalone",
+  "background_color": "#f6f8f7",
+  "theme_color": "#0d6e6e",
+  "description": "Lectura estructurada de recetas médicas, alertas de interacción y cronograma diario de tomas en casa.",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

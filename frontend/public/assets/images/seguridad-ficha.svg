@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 300">
+  <defs>
+    <linearGradient id="sfBg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#e5f3f1"/>
+      <stop offset="100%" stop-color="#f3f7f6"/>
+    </linearGradient>
+  </defs>
+  <rect width="640" height="300" rx="20" fill="url(#sfBg)"/>
+  <circle cx="90" cy="60" r="88" fill="#0d6e6e" fill-opacity="0.06"/>
+  <circle cx="560" cy="250" r="100" fill="#0f7f57" fill-opacity="0.06"/>
+
+  <!-- Left: Capsule & Tablet forms -->
+  <g transform="translate(64 62)">
+    <!-- Capsule -->
+    <g transform="rotate(-24 58 40)">
+      <rect x="0" y="14" width="116" height="48" rx="24" fill="#ffffff" stroke="#b9d6d3" stroke-width="2"/>
+      <path d="M58 14 H92 A24 24 0 0 1 92 62 H58 Z" fill="#0d6e6e"/>
+    </g>
+    <!-- Round tablet -->
+    <g transform="translate(120 102)">
+      <circle cx="34" cy="34" r="34" fill="#ffffff" stroke="#b9d6d3" stroke-width="2"/>
+      <line x1="12" y1="34" x2="56" y2="34" stroke="#8ab5b1" stroke-width="2.5" stroke-linecap="round"/>
+    </g>
+    <!-- Syrup bottle -->
+    <g transform="translate(18 110)">
+      <rect x="20" y="0" width="28" height="14" rx="4" fill="#2b4548"/>
+      <rect x="10" y="14" width="48" height="66" rx="12" fill="#e9a942" fill-opacity="0.85" stroke="#c8831f" stroke-width="1.8"/>
+      <rect x="18" y="32" width="32" height="28" rx="5" fill="#ffffff"/>
+      <path d="M34 39v14M27 46h14" stroke="#0d6e6e" stroke-width="2.8" stroke-linecap="round"/>
+    </g>
+  </g>
+
+  <!-- Center: Clinical Safety Shield -->
+  <g transform="translate(274 58)">
+    <path d="M56 0 L112 22 V82 C112 128, 82 162, 56 178 C30 162, 0 128, 0 82 V22 Z" fill="#0d6e6e"/>
+    <path d="M56 16 L96 32 V80 C96 116, 74 143, 56 156 C38 143, 16 116, 16 80 V32 Z" fill="#138484"/>
+    <path d="M36 86 L50 100 L78 68" fill="none" stroke="#ffffff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+
+  <!-- Right: Interaction Alert Matrix -->
+  <g transform="translate(426 52)">
+    <rect x="0" y="0" width="166" height="58" rx="14" fill="#ffffff" stroke="#c8dedb" stroke-width="1.6"/>
+    <circle cx="28" cy="29" r="12" fill="#e6f7ef"/>
+    <circle cx="28" cy="29" r="5" fill="#0f7f57"/>
+    <rect x="50" y="18" width="92" height="9" rx="4.5" fill="#182b2e"/>
+    <rect x="50" y="34" width="66" height="7" rx="3.5" fill="#8ca2a7"/>
+
+    <rect x="0" y="72" width="166" height="58" rx="14" fill="#fff7e6" stroke="#f0d399" stroke-width="1.6"/>
+    <circle cx="28" cy="101" r="12" fill="#fdeac2"/>
+    <circle cx="28" cy="101" r="5" fill="#b36b00"/>
+    <rect x="50" y="90" width="98" height="9" rx="4.5" fill="#b36b00"/>
+    <rect x="50" y="106" width="76" height="7" rx="3.5" fill="#b36b00" fill-opacity="0.45"/>
+
+    <rect x="0" y="144" width="166" height="58" rx="14" fill="#fff3f3" stroke="#f2b8b8" stroke-width="1.6"/>
+    <circle cx="28" cy="173" r="12" fill="#fde0e0"/>
+    <circle cx="28" cy="173" r="5" fill="#c62828"/>
+    <rect x="50" y="162" width="84" height="9" rx="4.5" fill="#c62828"/>
+    <rect x="50" y="178" width="94" height="7" rx="3.5" fill="#c62828" fill-opacity="0.45"/>
+  </g>
+</svg>
