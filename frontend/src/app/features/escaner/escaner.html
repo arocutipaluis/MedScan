@@ -116,6 +116,17 @@
 
       <div class="filtros-panel">
         <div class="filtros-fila">
+          <label class="pill-toggle" [class.pill-toggle--on]="filtroSinMarcaAgua() && !verOriginal()">
+            <input
+              type="checkbox"
+              [ngModel]="filtroSinMarcaAgua()"
+              (ngModelChange)="filtroSinMarcaAgua.set($event); actualizarFiltros()"
+              [disabled]="!tieneImagen()"
+              hidden
+            />
+            Quitar marca de agua
+          </label>
+
           <label class="pill-toggle" [class.pill-toggle--on]="filtroGrises() && !verOriginal()">
             <input
               type="checkbox"

@@ -10,6 +10,39 @@ function normalizar(texto) {
     .trim();
 }
 
+function dividirMarcas(texto) {
+  return normalizar(texto)
+    .split(/[\/,;()]+/)
+    .map((s) => s.replace(/\b\d+(\.\d+)?\s*(mg|ml|mcg|g|%)\b/g, '').trim())
+    .filter((s) => s.length >= 3);
+}
+
+function distanciaLevenshtein(a, b) {
+  const m = a.length;
+  const n = b.length;
+  if (m === 0) return n;
+  if (n === 0) return m;
+  const dp = Array.from({ length: m + 1 }, () => new Array(n + 1).fill(0));
+  for (let i = 0; i <= m; i++) dp[i][0] = i;
+  for (let j = 0; j <= n; j++) dp[0][j] = j;
+  for (let i = 1; i <= m; i++) {
+    for (let j = 1; j <= n; j++) {
+      const costo = a[i - 1] === b[j - 1] ? 0 : 1;
+      dp[i][j] = Math.min(dp[i - 1][j] + 1, dp[i][j - 1] + 1, dp[i - 1][j - 1] + costo);
+    }
+  }
+  return dp[m][n];
+}
+
+function similitudTexto(a, b) {
+  const s1 = normalizar(a);
+  const s2 = normalizar(b);
+  if (!s1 || !s2) return 0;
+  if (s1 === s2) return 1;
+  const maxLen = Math.max(s1.length, s2.length);
+  return 1 - distanciaLevenshtein(s1, s2) / maxLen;
+}
+
 function coincidePrincipio(candidato, referencia) {
   const a = normalizar(candidato);
   const b = normalizar(referencia);
@@ -17,25 +50,107 @@ function coincidePrincipio(candidato, referencia) {
   return a === b || a.includes(b) || b.includes(a);
 }
 
+function puntuacionCatalogo(med, itemCatalogo, especialidadNorm) {
+  const variantesMed = [...new Set([...dividirMarcas(med.nombreLeido), ...dividirMarcas(med.principioActivo)])];
+  const variantesCat = [
+    ...new Set([...dividirMarcas(itemCatalogo.nombreComercial), ...dividirMarcas(itemCatalogo.principioActivo)]),
+  ];
+
+  let mejor = 0;
+  for (const vm of variantesMed) {
+    for (const vc of variantesCat) {
+      if (vm === vc) {
+        mejor = Math.max(mejor, 1);
+      } else if (vm.length >= 4 && vc.length >= 4 && (vm.includes(vc) || vc.includes(vm))) {
+        mejor = Math.max(mejor, 0.9);
+      } else {
+        mejor = Math.max(mejor, similitudTexto(vm, vc));
+      }
+    }
+  }
+
+  // Bono de coherencia por especialidad (ej. Oftalmología -> gotas/oftálmico)
+  if (especialidadNorm && especialidadNorm.includes('oftalm')) {
+    const infoCat = normalizar(`${itemCatalogo.grupoTerapeutico} ${itemCatalogo.formaFarmaceutica}`);
+    if (infoCat.includes('oftalm') || infoCat.includes('ocular') || infoCat.includes('glaucoma')) {
+      mejor = Math.min(1, mejor + 0.08);
+    }
+  }
+
+  return mejor;
+}
+
 /**
- * Enlaza cada medicamento detectado con el catálogo oficial de PostgreSQL
- * para obtener su principio activo normalizado, grupo terapéutico y clase de alergia.
+ * Enlaza cada medicamento detectado con el catálogo oficial de PostgreSQL.
+ * Si no hay coincidencia exacta, aplica verificación difusa (Levenshtein) para
+ * frenar alucinaciones del OCR y sugerir candidatos verificados del catálogo.
  */
-async function vincularConCatalogo(medicamentos) {
+async function vincularConCatalogo(medicamentos, especialidad = null) {
   const catalogo = await CatalogoRepository.listarTodos();
+  const espNorm = normalizar(especialidad);
+
   return medicamentos.map((med) => {
-    const match = catalogo.find(
+    const matchExacto = catalogo.find(
       (c) =>
         coincidePrincipio(med.principioActivo, c.principioActivo) ||
-        coincidePrincipio(med.nombreLeido, c.nombreComercial) ||
+        dividirMarcas(med.nombreLeido).some((vm) =>
+          dividirMarcas(c.nombreComercial).some((vc) => vm === vc || (vm.length >= 5 && (vm.includes(vc) || vc.includes(vm))))
+        ) ||
         coincidePrincipio(med.nombreLeido, c.principioActivo)
     );
+
+    if (matchExacto) {
+      return {
+        ...med,
+        catalogoId: matchExacto.id,
+        principioActivo: matchExacto.principioActivo,
+        claseAlergia: matchExacto.claseAlergia || null,
+        grupoTerapeutico: matchExacto.grupoTerapeutico || null,
+      };
+    }
+
+    // Verificación difusa anti-alucinación contra el catálogo oficial
+    const rankeados = catalogo
+      .map((c) => ({ item: c, score: puntuacionCatalogo(med, c, espNorm) }))
+      .filter((x) => x.score >= 0.58)
+      .sort((a, b) => b.score - a.score)
+      .slice(0, 3);
+
+    if (rankeados.length > 0 && rankeados[0].score >= 0.78) {
+      const top = rankeados[0].item;
+      const candidatosCat = rankeados.map((r) => ({
+        nombre: r.item.nombreComercial,
+        principioActivo: r.item.principioActivo,
+        probabilidad: Number(Math.min(0.95, r.score).toFixed(2)),
+      }));
+      return {
+        ...med,
+        catalogoId: top.id,
+        principioActivo: top.principioActivo,
+        claseAlergia: top.claseAlergia || null,
+        grupoTerapeutico: top.grupoTerapeutico || null,
+        confianza: med.confianza === 'ALTA' ? 'MEDIA' : med.confianza,
+        candidatos: candidatosCat,
+      };
+    }
+
+    // Nombre no encontrado en el catálogo: degradar confianza si el LLM estaba sobreconfiado
+    const candidatosCombinados =
+      rankeados.length > 0
+        ? rankeados.map((r) => ({
+            nombre: r.item.nombreComercial,
+            principioActivo: r.item.principioActivo,
+            probabilidad: Number(r.score.toFixed(2)),
+          }))
+        : med.candidatos || [];
+
     return {
       ...med,
-      catalogoId: match ? match.id : med.catalogoId || null,
-      principioActivo: match ? match.principioActivo : med.principioActivo,
-      claseAlergia: match ? match.claseAlergia : med.claseAlergia || null,
-      grupoTerapeutico: match ? match.grupoTerapeutico : med.grupoTerapeutico || null,
+      catalogoId: med.catalogoId || null,
+      claseAlergia: med.claseAlergia || null,
+      grupoTerapeutico: med.grupoTerapeutico || null,
+      confianza: med.confianza === 'ALTA' && rankeados.length > 0 ? 'MEDIA' : med.confianza,
+      candidatos: candidatosCombinados,
     };
   });
 }

@@ -1,32 +1,36 @@
-const PROMPT_SISTEMA = `Eres un asistente especializado en lectura OCR de recetas médicas en Perú (NO das diagnósticos médicos).
-Analiza la imagen de la receta y devuelve ÚNICAMENTE un objeto JSON válido con esta estructura exacta:
+const PROMPT_BASE = `Eres un experto en lectura OCR de recetas médicas manuscritas de Perú (vademécum comercial DIGEMID / Latinoamérica). NO das diagnósticos ni precios.
+
+METODOLOGÍA OBLIGATORIA ANTES DE RESPONDER:
+1. Lee primero el MEMBRETE y el SELLO del médico para identificar la ESPECIALIDAD MÉDICA exacta (ej. Oftalmología, Pediatría, Cardiología, Traumatología, Ginecología, Dermatología).
+2. TODOS los medicamentos y sus candidatos DEBEN existir realmente en Perú/Latinoamérica y ser COHERENTES con esa especialidad (si el membrete es Oftalmología, solo considera colirios/gotas/ungüentos oftálmicos y su esquema clínico típico; jamás sugieras medicamentos de otra especialidad).
+3. Separa visualmente la tinta del lapicero (azul o negra) de marcas de agua, sellos o logos grises impresos en el papel.
+4. En caligrafía médica manuscrita, evalúa confusiones frecuentes de trazos: C↔F↔L, Z↔F↔T, x↔p↔r, d↔s, m↔n, a↔o, u↔e. Si aparece una barra '/' entre dos nombres, suelen ser marcas equivalentes o alternativas del mismo principio activo.
+5. Contrasta prioritariamente cada renglón manuscrito contra el CATÁLOGO DE REFERENCIA PERUANO adjunto cuando la especialidad o las letras coincidan parcialmente (tolerando 1-2 letras confusas por caligrafía).
+6. Si una palabra manuscrita es ambigua o no coincide con certeza con un medicamento real, usa confianza "BAJA" o "MEDIA" y entrega hasta 3 candidatos REALES de esa especialidad ordenados por probabilidad. NUNCA marques "ALTA" si estás adivinando un nombre comercial dudoso.
+7. Si la receta no especifica frecuencia ni duración (solo cantidad como #01 o cx30), devuelve frecuenciaHoras: null y duracionDias: null.
+
+Devuelve ÚNICAMENTE un objeto JSON válido con esta estructura exacta:
 {
   "medicoEmisor": "Nombre del médico o null",
-  "especialidad": "Especialidad médica o null",
+  "especialidad": "Especialidad médica exacta o null",
   "fechaEmision": "YYYY-MM-DD o null",
-  "notasOcr": "Breve nota técnica de legibilidad de la imagen",
+  "notasOcr": "Breve nota técnica de legibilidad y especialidad detectada",
   "medicamentos": [
     {
-      "nombreLeido": "Texto literal leído en la receta",
-      "principioActivo": "Principio activo normalizado en español (ej. Amoxicilina, Ibuprofeno, Losartán)",
-      "dosis": "Concentración y cantidad por toma (ej. 500 mg (1 tableta))",
-      "frecuenciaHoras": 8,
-      "duracionDias": 7,
-      "instrucciones": "Indicaciones breves (ej. Tomar después de las comidas)",
+      "nombreLeido": "Marca comercial identificada o texto literal",
+      "principioActivo": "Principio activo normalizado en español",
+      "dosis": "Concentración y forma farmacéutica (ej. 5 mg/mL - Gotas oftálmicas)",
+      "frecuenciaHoras": null,
+      "duracionDias": null,
+      "instrucciones": "Indicaciones escritas o cantidad (ej. Frasco #01)",
       "confianza": "ALTA | MEDIA | BAJA",
       "candidatos": [
-        { "nombre": "Opción probable 1", "principioActivo": "Principio 1", "probabilidad": 0.65 },
-        { "nombre": "Opción probable 2", "principioActivo": "Principio 2", "probabilidad": 0.25 },
-        { "nombre": "Opción probable 3", "principioActivo": "Principio 3", "probabilidad": 0.10 }
+        { "nombre": "Opción real 1", "principioActivo": "Principio 1", "probabilidad": 0.70 },
+        { "nombre": "Opción real 2", "principioActivo": "Principio 2", "probabilidad": 0.20 }
       ]
     }
   ]
-}
-Reglas estrictas:
-- Si la caligrafía es difícil o ambigua en un renglón, usa confianza "BAJA" o "MEDIA" e incluye hasta 3 candidatos ordenados por probabilidad.
-- Si la letra es clara, usa confianza "ALTA" y candidatos [].
-- frecuenciaHoras debe ser un entero entre 1 y 168. duracionDias entre 1 y 365.
-- Nunca inventes diagnósticos ni precios.`;
+}`;
 
 const ESCENARIOS_FALLBACK = {
   riesgo_completo: () => ({
@@ -139,6 +143,16 @@ const ESCENARIOS_FALLBACK = {
   }),
 };
 
+function construirPromptConCatalogo(catalogoReferencia = []) {
+  if (!Array.isArray(catalogoReferencia) || catalogoReferencia.length === 0) {
+    return PROMPT_BASE;
+  }
+  const lineas = catalogoReferencia.map(
+    (c) => `- ${c.nombreComercial} => ${c.principioActivo} (${c.concentracion}, ${c.formaFarmaceutica}, ${c.grupoTerapeutico})`
+  );
+  return `${PROMPT_BASE}\n\nCATÁLOGO DE REFERENCIA PERUANO (PostgreSQL medscan_db):\n${lineas.join('\n')}`;
+}
+
 function normalizarRespuestaIa(crudo) {
   const hoy = new Date().toISOString().slice(0, 10);
   const meds = Array.isArray(crudo?.medicamentos) ? crudo.medicamentos : [];
@@ -190,12 +204,11 @@ function limpiarBase64(dataUrl) {
   return { mimeType: 'image/jpeg', base64: dataUrl };
 }
 
-async function analizarRecetaConVision({ imageBase64, mimeType, escenarioDemo }) {
+async function analizarRecetaConVision({ imageBase64, mimeType, escenarioDemo, catalogoReferencia = [] }) {
   const apiKey = (process.env.GEMINI_API_KEY || '').trim();
   const primaryModel = (process.env.GEMINI_MODEL || 'gemini-3-flash-preview').trim();
   const modelosCandidatos = [...new Set([primaryModel, 'gemini-3-flash-preview', 'gemini-3.1-flash-lite', 'gemini-flash-latest'])];
 
-  // Si se solicita explícitamente un escenario demo o no hay API key, usar fallback inteligente.
   if (!apiKey || escenarioDemo) {
     const key = ESCENARIOS_FALLBACK[escenarioDemo] ? escenarioDemo : 'riesgo_completo';
     const datos = normalizarRespuestaIa(ESCENARIOS_FALLBACK[key]());
@@ -210,12 +223,13 @@ async function analizarRecetaConVision({ imageBase64, mimeType, escenarioDemo })
 
   const limpio = limpiarBase64(imageBase64);
   const tipo = mimeType || limpio.mimeType;
+  const promptCompleto = construirPromptConCatalogo(catalogoReferencia);
 
   const body = {
     contents: [
       {
         parts: [
-          { text: PROMPT_SISTEMA },
+          { text: promptCompleto },
           {
             inline_data: {
               mime_type: tipo,
@@ -226,7 +240,7 @@ async function analizarRecetaConVision({ imageBase64, mimeType, escenarioDemo })
       },
     ],
     generationConfig: {
-      temperature: 0.15,
+      temperature: 0.1,
       responseMimeType: 'application/json',
     },
   };
@@ -239,7 +253,7 @@ async function analizarRecetaConVision({ imageBase64, mimeType, escenarioDemo })
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(body),
-        signal: AbortSignal.timeout(30000),
+        signal: AbortSignal.timeout(35000),
       });
 
       if (!res.ok) {

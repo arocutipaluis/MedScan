@@ -1,5 +1,6 @@
 const RecetaRepository = require('../repositories/receta.repository');
 const UsuarioRepository = require('../repositories/usuario.repository');
+const CatalogoRepository = require('../repositories/catalogo.repository');
 const { analizarRecetaConVision } = require('../services/gemini-vision.service');
 const { vincularConCatalogo, evaluarAlertasClinicas } = require('../services/farmacologia.service');
 const { sincronizarTomasDelDia } = require('../services/cronograma.service');
@@ -21,11 +22,17 @@ const RecetasController = {
       return res.status(400).json({ mensaje: 'Sube una fotografía de la receta o selecciona una muestra de prueba' });
     }
 
-    // 1. Extracción estructurada con Gemini Vision (o fallback inteligente)
-    const extraccion = await analizarRecetaConVision({ imageBase64, mimeType, escenarioDemo });
+    // 1. Extracción estructurada con Gemini Vision + RAG de catálogo peruano (o fallback inteligente)
+    const catalogoReferencia = await CatalogoRepository.listarTodos();
+    const extraccion = await analizarRecetaConVision({
+      imageBase64,
+      mimeType,
+      escenarioDemo,
+      catalogoReferencia,
+    });
 
-    // 2. Vincular medicamentos contra catálogo oficial en PostgreSQL
-    const vinculados = await vincularConCatalogo(extraccion.medicamentos);
+    // 2. Vincular medicamentos contra catálogo oficial en PostgreSQL (con verificación difusa)
+    const vinculados = await vincularConCatalogo(extraccion.medicamentos, extraccion.especialidad);
 
     // 3. Cruce farmacológico híbrido (interacciones + duplicidad + alergias del paciente)
     const evaluacion = await evaluarAlertasClinicas({

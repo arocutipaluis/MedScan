@@ -53,9 +53,10 @@ export class Escaner implements OnInit, OnDestroy {
   protected readonly tieneImagen = signal(false);
   protected readonly nombreArchivo = signal<string | null>(null);
   protected readonly escenarioDemoActivo = signal<string | null>(null);
-  protected readonly filtroGrises = signal(true);
-  protected readonly filtroContraste = signal(135);
+  protected readonly filtroGrises = signal(false);
+  protected readonly filtroContraste = signal(110);
   protected readonly filtroBinarizar = signal(false);
+  protected readonly filtroSinMarcaAgua = signal(false);
   protected readonly verOriginal = signal(false);
 
   protected readonly escaneando = signal(false);
@@ -243,7 +244,7 @@ export class Escaner implements OnInit, OnDestroy {
     let imagenBase64: string | undefined;
     const canvas = this.canvasRef?.nativeElement;
     if (canvas && this.tieneImagen()) {
-      imagenBase64 = canvas.toDataURL('image/jpeg', 0.85);
+      imagenBase64 = canvas.toDataURL('image/jpeg', 0.9);
     }
 
     this.recetasService
@@ -414,7 +415,7 @@ export class Escaner implements OnInit, OnDestroy {
     const img = this.imagenOriginal;
     if (!canvas || !img) return;
 
-    const maxAncho = 920;
+    const maxAncho = 1280;
     const escala = img.width > maxAncho ? maxAncho / img.width : 1;
     canvas.width = Math.round(img.width * escala);
     canvas.height = Math.round(img.height * escala);
@@ -430,11 +431,24 @@ export class Escaner implements OnInit, OnDestroy {
     const grises = this.filtroGrises();
     const factorContraste = this.filtroContraste() / 100;
     const binarizar = this.filtroBinarizar();
+    const sinMarcaAgua = this.filtroSinMarcaAgua();
 
     for (let i = 0; i < data.length; i += 4) {
       let r = data[i];
       let g = data[i + 1];
       let b = data[i + 2];
+
+      if (sinMarcaAgua) {
+        const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+        const sat = Math.max(r, g, b) - Math.min(r, g, b);
+        if (sat < 18 && lum > 105) {
+          r = g = b = 248;
+        } else if (b > r + 10) {
+          r = Math.max(0, r * 0.55);
+          g = Math.max(0, g * 0.65);
+          b = Math.max(0, b * 0.85);
+        }
+      }
 
       if (grises || binarizar) {
         const lum = 0.299 * r + 0.587 * g + 0.114 * b;

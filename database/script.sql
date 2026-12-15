@@ -208,7 +208,20 @@ VALUES
   ('Levotiroxina', 'Levotiroxina', '50 mcg', 'Tableta', 'Hormona tiroidea', NULL, 'Hipotiroidismo', 'Tomar en ayunas 30–60 min antes del desayuno y lejos de omeprazol'),
   ('Alprazolam', 'Alprazolam', '0.5 mg', 'Tableta', 'Ansiolítico benzodiacepina', NULL, 'Trastorno de ansiedad agudo', 'Nunca mezclar con opioides (tramadol) ni alcohol'),
   ('Tramadol', 'Tramadol', '50 mg', 'Cápsula', 'Analgésico opioide', NULL, 'Dolor moderado a severo', 'Causa mareos y somnolencia; riesgo grave con benzodiacepinas'),
-  ('Fluconazol', 'Fluconazol', '150 mg', 'Cápsula', 'Antifúngico azol', NULL, 'Micosis superficiales y candidiasis', 'Interactúa con warfarina y algunas estatinas');
+  ('Fluconazol', 'Fluconazol', '150 mg', 'Cápsula', 'Antifúngico azol', NULL, 'Micosis superficiales y candidiasis', 'Interactúa con warfarina y algunas estatinas'),
+  ('Trimebutina', 'Trimebutina', '200 mg', 'Tableta', 'Regulador gastrointestinal', NULL, 'Dolor abdominal y síndrome de intestino irritable', 'Tomar antes de las comidas principales'),
+  ('Citol Mox / Vigamox', 'Moxifloxacino', '5 mg/mL (0.5%)', 'Gotas oftálmicas', 'Antibiótico oftálmico quinolona', 'Quinolonas', 'Infecciones oculares bacterianas y profilaxis post-cirugía oftálmica', 'No tocar el gotero con el ojo; esperar 5–10 min entre colirios'),
+  ('Proxten Plus / Predcitol', 'Acetato de Prednisolona', '1%', 'Suspensión oftálmica', 'Corticoide oftálmico', NULL, 'Inflamación ocular post-operatoria o alérgica severa', 'Agitar bien el frasco antes de aplicar; no usar sin control oftalmológico'),
+  ('Zebesten', 'Bromfenaco', '0.09%', 'Gotas oftálmicas', 'AINE oftálmico', 'AINEs', 'Alivio del dolor e inflamación ocular post-cirugía', 'Espaciar 5–10 minutos respecto a otros colirios; precaución en alergia a AINEs'),
+  ('Nevanac', 'Nepafenaco', '0.1%', 'Suspensión oftálmica', 'AINE oftálmico', 'AINEs', 'Inflamación y dolor ocular asociados a cirugía de catarata', 'Agitar antes de instilar; evitar uso con lentes de contacto'),
+  ('Tobrex / Tobramicina Oftálmica', 'Tobramicina', '0.3%', 'Gotas oftálmicas', 'Antibiótico oftálmico aminoglucósido', NULL, 'Conjuntivitis e infecciones bacterianas oculares', 'Completar días indicados; no compartir el frasco'),
+  ('Tobradex', 'Tobramicina + Dexametasona', '0.3%/0.1%', 'Suspensión oftálmica', 'Antibiótico + Corticoide oftálmico', NULL, 'Inflamación ocular con riesgo de infección bacteriana', 'Agitar antes de usar; controlar presión intraocular si el uso es prolongado'),
+  ('Flumetol', 'Fluorometolona', '0.1%', 'Suspensión oftálmica', 'Corticoide oftálmico', NULL, 'Inflamación ocular leve a moderada', 'Agitar bien el frasco; no suspender bruscamente si se indica reducción gradual'),
+  ('Acular', 'Ketorolaco Oftálmico', '0.5%', 'Gotas oftálmicas', 'AINE oftálmico', 'AINEs', 'Prurito ocular alérgico e inflamación post-operatoria', 'Puede producir ardor leve transitorio al instilar'),
+  ('Krytantek Ofteno', 'Dorzolamida + Timolol + Brimonidina', '2%/0.5%/0.2%', 'Gotas oftálmicas', 'Antiglaucomatoso', NULL, 'Reducción de presión intraocular en glaucoma', 'Presionar el lagrimal 1 minuto tras aplicar; precaución en asma o bradicardia'),
+  ('Fotil / Timolol + Pilocarpina', 'Pilocarpina + Timolol', '2%/0.5%', 'Gotas oftálmicas', 'Antiglaucomatoso', NULL, 'Control de glaucoma e hipertensión ocular', 'Puede causar visión borrosa breve o miosis'),
+  ('Systane Ultra / Lagricel', 'Polietilenglicol + Propilenglicol', '0.4%/0.3%', 'Gotas oftálmicas', 'Lubricante ocular', NULL, 'Alivio de ojo seco e irritación superficial', 'Aplicar 10 minutos después de gotas con medicamento'),
+  ('Oftalmotrisol / Nafazolina', 'Nafazolina', '0.1%', 'Gotas oftálmicas', 'Descongestionante ocular', NULL, 'Alivio temporal de ojo rojo por irritación leve', 'No usar por más de 3–5 días para evitar efecto rebote');
 
 -- 4. Interacciones farmacológicas conocidas (22 pares clínicos)
 INSERT INTO interacciones_conocidas (principio_a, principio_b, severidad, explicacion, recomendacion) VALUES
@@ -233,7 +246,9 @@ INSERT INTO interacciones_conocidas (principio_a, principio_b, severidad, explic
   ('Metformina', 'Furosemida', 'MODERADA', 'La furosemida puede aumentar los niveles de metformina y predisponer a deshidratación.', 'Mantener adecuada hidratación y monitorear glucosa capilar.'),
   ('Warfarina', 'Azitromicina', 'MODERADA', 'La azitromicina puede potenciar el efecto anticoagulante de la warfarina.', 'Reportar moretones inusuales o sangrado de encías y controlar INR.'),
   ('Levotiroxina', 'Omeprazol', 'LEVE', 'El omeprazol reduce la acidez gástrica y puede disminuir ligeramente la absorción de levotiroxina.', 'Separar la toma de levotiroxina (en ayunas) y mantener un horario constante.'),
-  ('Paracetamol', 'Warfarina', 'MODERADA', 'Dosis repetidas altas de paracetamol (>2 g/día por varios días) pueden elevar el efecto anticoagulante.', 'No superar la dosis mínima necesaria y avisar al médico si el uso supera 3 días.');
+  ('Paracetamol', 'Warfarina', 'MODERADA', 'Dosis repetidas altas de paracetamol (>2 g/día por varios días) pueden elevar el efecto anticoagulante.', 'No superar la dosis mínima necesaria y avisar al médico si el uso supera 3 días.'),
+  ('Acetato de Prednisolona', 'Bromfenaco', 'LEVE', 'El uso conjunto de corticoide y AINE oftálmico puede retrasar ligeramente la cicatrización corneal y requiere espaciar cada gota.', 'Aplicar con al menos 5 a 10 minutos de separación y respetar la duración indicada por el oftalmólogo.'),
+  ('Moxifloxacino', 'Tobramicina', 'MODERADA', 'Uso simultáneo de dos antibióticos oftálmicos: verificar si corresponde combinarlos o si uno reemplaza al otro.', 'Confirmar con el oftalmólogo el orden y horario de aplicación.');
 
 -- 5. Recetas de ejemplo para paciente@medscan.pe (usuario_id = 1)
 INSERT INTO recetas
