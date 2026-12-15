@@ -116,22 +116,22 @@
 
       <div class="filtros-panel">
         <div class="filtros-fila">
-          <label class="pill-toggle" [class.pill-toggle--on]="filtroSinMarcaAgua() && !verOriginal()">
+          <label class="pill-toggle" [class.pill-toggle--on]="filtroAuto() && !verOriginal()">
             <input
               type="checkbox"
-              [ngModel]="filtroSinMarcaAgua()"
-              (ngModelChange)="filtroSinMarcaAgua.set($event); actualizarFiltros()"
+              [ngModel]="filtroAuto()"
+              (ngModelChange)="filtroAuto.set($event); verOriginal.set(false); actualizarFiltros()"
               [disabled]="!tieneImagen()"
               hidden
             />
-            Quitar marca de agua
+            Auto-realce
           </label>
 
           <label class="pill-toggle" [class.pill-toggle--on]="filtroGrises() && !verOriginal()">
             <input
               type="checkbox"
               [ngModel]="filtroGrises()"
-              (ngModelChange)="filtroGrises.set($event); actualizarFiltros()"
+              (ngModelChange)="filtroGrises.set($event); filtroAuto.set(false); actualizarFiltros()"
               [disabled]="!tieneImagen()"
               hidden
             />
@@ -142,7 +142,7 @@
             <input
               type="checkbox"
               [ngModel]="filtroBinarizar()"
-              (ngModelChange)="filtroBinarizar.set($event); actualizarFiltros()"
+              (ngModelChange)="filtroBinarizar.set($event); filtroAuto.set(false); actualizarFiltros()"
               [disabled]="!tieneImagen()"
               hidden
             />
@@ -161,15 +161,19 @@
           </label>
         </div>
 
+        @if (resumenAutoFiltro()) {
+          <span class="texto-suave">{{ resumenAutoFiltro() }}</span>
+        }
+
         <label class="slider-label">
-          <span>Contraste <strong class="mono">{{ filtroContraste() }}%</strong></span>
+          <span>Contraste manual <strong class="mono">{{ filtroContraste() }}%</strong></span>
           <input
             type="range"
             min="100"
             max="220"
             step="5"
             [ngModel]="filtroContraste()"
-            (ngModelChange)="filtroContraste.set(+$event); actualizarFiltros()"
+            (ngModelChange)="filtroAuto.set(false); filtroContraste.set(+$event); actualizarFiltros()"
             [disabled]="!tieneImagen() || verOriginal()"
           />
         </label>

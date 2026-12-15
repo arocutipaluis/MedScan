@@ -109,48 +109,29 @@ async function vincularConCatalogo(medicamentos, especialidad = null) {
       };
     }
 
-    // Verificación difusa anti-alucinación contra el catálogo oficial
+    // Coincidencia difusa estricta solo para errores tipográficos mínimos (>= 0.86),
+    // sin sobrescribir candidatos legítimos de medicamentos fuera del catálogo.
     const rankeados = catalogo
       .map((c) => ({ item: c, score: puntuacionCatalogo(med, c, espNorm) }))
-      .filter((x) => x.score >= 0.58)
-      .sort((a, b) => b.score - a.score)
-      .slice(0, 3);
+      .filter((x) => x.score >= 0.86)
+      .sort((a, b) => b.score - a.score);
 
-    if (rankeados.length > 0 && rankeados[0].score >= 0.78) {
+    if (rankeados.length > 0) {
       const top = rankeados[0].item;
-      const candidatosCat = rankeados.map((r) => ({
-        nombre: r.item.nombreComercial,
-        principioActivo: r.item.principioActivo,
-        probabilidad: Number(Math.min(0.95, r.score).toFixed(2)),
-      }));
       return {
         ...med,
         catalogoId: top.id,
         principioActivo: top.principioActivo,
         claseAlergia: top.claseAlergia || null,
         grupoTerapeutico: top.grupoTerapeutico || null,
-        confianza: med.confianza === 'ALTA' ? 'MEDIA' : med.confianza,
-        candidatos: candidatosCat,
       };
     }
-
-    // Nombre no encontrado en el catálogo: degradar confianza si el LLM estaba sobreconfiado
-    const candidatosCombinados =
-      rankeados.length > 0
-        ? rankeados.map((r) => ({
-            nombre: r.item.nombreComercial,
-            principioActivo: r.item.principioActivo,
-            probabilidad: Number(r.score.toFixed(2)),
-          }))
-        : med.candidatos || [];
 
     return {
       ...med,
       catalogoId: med.catalogoId || null,
       claseAlergia: med.claseAlergia || null,
       grupoTerapeutico: med.grupoTerapeutico || null,
-      confianza: med.confianza === 'ALTA' && rankeados.length > 0 ? 'MEDIA' : med.confianza,
-      candidatos: candidatosCombinados,
     };
   });
 }

@@ -53,11 +53,12 @@ export class Escaner implements OnInit, OnDestroy {
   protected readonly tieneImagen = signal(false);
   protected readonly nombreArchivo = signal<string | null>(null);
   protected readonly escenarioDemoActivo = signal<string | null>(null);
+  protected readonly filtroAuto = signal(true);
   protected readonly filtroGrises = signal(false);
-  protected readonly filtroContraste = signal(110);
+  protected readonly filtroContraste = signal(112);
   protected readonly filtroBinarizar = signal(false);
-  protected readonly filtroSinMarcaAgua = signal(false);
   protected readonly verOriginal = signal(false);
+  protected readonly resumenAutoFiltro = signal<string | null>(null);
 
   protected readonly escaneando = signal(false);
   protected readonly guardandoMedId = signal<number | null>(null);
@@ -242,14 +243,17 @@ export class Escaner implements OnInit, OnDestroy {
     this.escaneando.set(true);
 
     let imagenBase64: string | undefined;
+    let imagenOriginalBase64: string | undefined;
     const canvas = this.canvasRef?.nativeElement;
     if (canvas && this.tieneImagen()) {
       imagenBase64 = canvas.toDataURL('image/jpeg', 0.9);
+      imagenOriginalBase64 = this.generarOriginalRedimensionada() || imagenBase64;
     }
 
     this.recetasService
       .escanear({
         imagenBase64,
+        imagenOriginalBase64,
         mimeType: 'image/jpeg',
         escenarioDemo: this.escenarioDemoActivo(),
       })
@@ -410,6 +414,20 @@ export class Escaner implements OnInit, OnDestroy {
     img.src = dataUrl;
   }
 
+  private generarOriginalRedimensionada(): string | null {
+    const img = this.imagenOriginal;
+    if (!img) return null;
+    const off = document.createElement('canvas');
+    const maxAncho = 1280;
+    const escala = img.width > maxAncho ? maxAncho / img.width : 1;
+    off.width = Math.round(img.width * escala);
+    off.height = Math.round(img.height * escala);
+    const ctx = off.getContext('2d');
+    if (!ctx) return null;
+    ctx.drawImage(img, 0, 0, off.width, off.height);
+    return off.toDataURL('image/jpeg', 0.9);
+  }
+
   private renderizarCanvas(): void {
     const canvas = this.canvasRef?.nativeElement;
     const img = this.imagenOriginal;
@@ -424,30 +442,68 @@ export class Escaner implements OnInit, OnDestroy {
     if (!ctx) return;
 
     ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-    if (this.verOriginal()) return;
+    if (this.verOriginal()) {
+      this.resumenAutoFiltro.set('Vista original (al analizar se envía original + realce)');
+      return;
+    }
 
     const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
     const data = imgData.data;
+    const auto = this.filtroAuto();
     const grises = this.filtroGrises();
-    const factorContraste = this.filtroContraste() / 100;
     const binarizar = this.filtroBinarizar();
-    const sinMarcaAgua = this.filtroSinMarcaAgua();
+
+    // Realce adaptativo automático: calcula histograma de luminancia (p5..p95)
+    // para corregir fotos oscuras o con poco contraste sin borrar tinta fina.
+    let low = 0;
+    let high = 255;
+    if (auto) {
+      const hist = new Uint32Array(256);
+      let total = 0;
+      for (let i = 0; i < data.length; i += 16) {
+        const lum = Math.round(0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2]);
+        hist[lum]++;
+        total++;
+      }
+      const p5 = total * 0.03;
+      const p95 = total * 0.97;
+      let acum = 0;
+      for (let v = 0; v < 256; v++) {
+        acum += hist[v];
+        if (acum >= p5) {
+          low = v;
+          break;
+        }
+      }
+      acum = 0;
+      for (let v = 0; v < 256; v++) {
+        acum += hist[v];
+        if (acum >= p95) {
+          high = v;
+          break;
+        }
+      }
+      if (high - low < 40) {
+        low = 0;
+        high = 255;
+      }
+      this.resumenAutoFiltro.set(`Auto-realce aplicado (rango ${low}–${high}) · se envía original + realzada`);
+    } else {
+      this.resumenAutoFiltro.set('Ajuste manual activo · se envía original + filtrada');
+    }
+
+    const span = Math.max(1, high - low);
+    const factorContraste = auto ? 1.08 : this.filtroContraste() / 100;
 
     for (let i = 0; i < data.length; i += 4) {
       let r = data[i];
       let g = data[i + 1];
       let b = data[i + 2];
 
-      if (sinMarcaAgua) {
-        const lum = 0.299 * r + 0.587 * g + 0.114 * b;
-        const sat = Math.max(r, g, b) - Math.min(r, g, b);
-        if (sat < 18 && lum > 105) {
-          r = g = b = 248;
-        } else if (b > r + 10) {
-          r = Math.max(0, r * 0.55);
-          g = Math.max(0, g * 0.65);
-          b = Math.max(0, b * 0.85);
-        }
+      if (auto && (low > 5 || high < 250)) {
+        r = Math.min(255, Math.max(0, ((r - low) * 255) / span));
+        g = Math.min(255, Math.max(0, ((g - low) * 255) / span));
+        b = Math.min(255, Math.max(0, ((b - low) * 255) / span));
       }
 
       if (grises || binarizar) {

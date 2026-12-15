@@ -1,12 +1,12 @@
-const PROMPT_BASE = `Eres un experto en lectura OCR de recetas médicas manuscritas de Perú (vademécum comercial DIGEMID / Latinoamérica). NO das diagnósticos ni precios.
+const PROMPT_BASE = `Eres un experto en lectura OCR de recetas médicas manuscritas e impresas (contexto Perú / Latinoamérica). NO das diagnósticos ni precios.
 
-METODOLOGÍA OBLIGATORIA ANTES DE RESPONDER:
-1. Lee primero el MEMBRETE y el SELLO del médico para identificar la ESPECIALIDAD MÉDICA exacta (ej. Oftalmología, Pediatría, Cardiología, Traumatología, Ginecología, Dermatología).
-2. TODOS los medicamentos y sus candidatos DEBEN existir realmente en Perú/Latinoamérica y ser COHERENTES con esa especialidad (si el membrete es Oftalmología, solo considera colirios/gotas/ungüentos oftálmicos y su esquema clínico típico; jamás sugieras medicamentos de otra especialidad).
-3. Separa visualmente la tinta del lapicero (azul o negra) de marcas de agua, sellos o logos grises impresos en el papel.
-4. En caligrafía médica manuscrita, evalúa confusiones frecuentes de trazos: C↔F↔L, Z↔F↔T, x↔p↔r, d↔s, m↔n, a↔o, u↔e. Si aparece una barra '/' entre dos nombres, suelen ser marcas equivalentes o alternativas del mismo principio activo.
-5. Contrasta prioritariamente cada renglón manuscrito contra el CATÁLOGO DE REFERENCIA PERUANO adjunto cuando la especialidad o las letras coincidan parcialmente (tolerando 1-2 letras confusas por caligrafía).
-6. Si una palabra manuscrita es ambigua o no coincide con certeza con un medicamento real, usa confianza "BAJA" o "MEDIA" y entrega hasta 3 candidatos REALES de esa especialidad ordenados por probabilidad. NUNCA marques "ALTA" si estás adivinando un nombre comercial dudoso.
+METODOLOGÍA OBLIGATORIA:
+1. Si recibes DOS imágenes de la misma receta, la Imagen 1 es la fotografía original a color y la Imagen 2 es una versión con realce automático de contraste. Compáralas trazo por trazo y apóyate en la que muestre mayor nitidez (nunca te fíes de artefactos de filtro si la original se ve más clara).
+2. Lee primero el MEMBRETE y SELLO del médico para identificar la ESPECIALIDAD MÉDICA exacta (ej. Oftalmología, Pediatría, Cardiología, Medicina Interna, Traumatología, Ginecología, Dermatología).
+3. Lee cada medicamento libremente según la caligrafía real y verifica que sea un fármaco comercial o genérico REAL y coherente con esa especialidad médica (por ejemplo, en oftalmología prioriza colirios/gotas/ungüentos oftálmicos reales).
+4. Separa visualmente la tinta del lapicero de marcas de agua o logos impresos en el papel.
+5. En caligrafía manuscrita difícil, evalúa confusiones típicas de letras (C↔F↔L, Z↔F↔T, x↔p↔r, d↔s, m↔n, a↔o). Si aparece una barra '/' entre dos nombres, suelen ser marcas equivalentes o alternativas.
+6. Sé estrictamente honesto con la incertidumbre: si la letra es ambigua o no estás seguro del nombre comercial exacto, marca confianza "BAJA" o "MEDIA" y entrega hasta 3 candidatos REALES de esa especialidad ordenados por probabilidad. Solo usa "ALTA" cuando el nombre sea claramente legible.
 7. Si la receta no especifica frecuencia ni duración (solo cantidad como #01 o cx30), devuelve frecuenciaHoras: null y duracionDias: null.
 
 Devuelve ÚNICAMENTE un objeto JSON válido con esta estructura exacta:
@@ -14,19 +14,20 @@ Devuelve ÚNICAMENTE un objeto JSON válido con esta estructura exacta:
   "medicoEmisor": "Nombre del médico o null",
   "especialidad": "Especialidad médica exacta o null",
   "fechaEmision": "YYYY-MM-DD o null",
-  "notasOcr": "Breve nota técnica de legibilidad y especialidad detectada",
+  "notasOcr": "Breve nota técnica indicando si la imagen original o la realzada fue más útil y la legibilidad",
   "medicamentos": [
     {
-      "nombreLeido": "Marca comercial identificada o texto literal",
+      "nombreLeido": "Nombre comercial o genérico leído en la receta",
       "principioActivo": "Principio activo normalizado en español",
-      "dosis": "Concentración y forma farmacéutica (ej. 5 mg/mL - Gotas oftálmicas)",
+      "dosis": "Concentración y forma farmacéutica (ej. 500 mg - Tableta)",
       "frecuenciaHoras": null,
       "duracionDias": null,
-      "instrucciones": "Indicaciones escritas o cantidad (ej. Frasco #01)",
+      "instrucciones": "Indicaciones escritas o cantidad (ej. Caja #01)",
       "confianza": "ALTA | MEDIA | BAJA",
       "candidatos": [
-        { "nombre": "Opción real 1", "principioActivo": "Principio 1", "probabilidad": 0.70 },
-        { "nombre": "Opción real 2", "principioActivo": "Principio 2", "probabilidad": 0.20 }
+        { "nombre": "Opción real 1", "principioActivo": "Principio 1", "probabilidad": 0.65 },
+        { "nombre": "Opción real 2", "principioActivo": "Principio 2", "probabilidad": 0.25 },
+        { "nombre": "Opción real 3", "principioActivo": "Principio 3", "probabilidad": 0.10 }
       ]
     }
   ]
@@ -143,16 +144,6 @@ const ESCENARIOS_FALLBACK = {
   }),
 };
 
-function construirPromptConCatalogo(catalogoReferencia = []) {
-  if (!Array.isArray(catalogoReferencia) || catalogoReferencia.length === 0) {
-    return PROMPT_BASE;
-  }
-  const lineas = catalogoReferencia.map(
-    (c) => `- ${c.nombreComercial} => ${c.principioActivo} (${c.concentracion}, ${c.formaFarmaceutica}, ${c.grupoTerapeutico})`
-  );
-  return `${PROMPT_BASE}\n\nCATÁLOGO DE REFERENCIA PERUANO (PostgreSQL medscan_db):\n${lineas.join('\n')}`;
-}
-
 function normalizarRespuestaIa(crudo) {
   const hoy = new Date().toISOString().slice(0, 10);
   const meds = Array.isArray(crudo?.medicamentos) ? crudo.medicamentos : [];
@@ -204,7 +195,12 @@ function limpiarBase64(dataUrl) {
   return { mimeType: 'image/jpeg', base64: dataUrl };
 }
 
-async function analizarRecetaConVision({ imageBase64, mimeType, escenarioDemo, catalogoReferencia = [] }) {
+/**
+ * Envía la imagen original (Imagen 1) y, si se provee, la versión preprocesada
+ * automáticamente en Canvas (Imagen 2) para que Gemini Vision contraste ambas
+ * sin sesgo de catálogo pequeño (sin overfitting).
+ */
+async function analizarRecetaConVision({ imageBase64, imagenOriginalBase64 = null, mimeType, escenarioDemo }) {
   const apiKey = (process.env.GEMINI_API_KEY || '').trim();
   const primaryModel = (process.env.GEMINI_MODEL || 'gemini-3-flash-preview').trim();
   const modelosCandidatos = [...new Set([primaryModel, 'gemini-3-flash-preview', 'gemini-3.1-flash-lite', 'gemini-flash-latest'])];
@@ -221,24 +217,33 @@ async function analizarRecetaConVision({ imageBase64, mimeType, escenarioDemo, c
     };
   }
 
-  const limpio = limpiarBase64(imageBase64);
-  const tipo = mimeType || limpio.mimeType;
-  const promptCompleto = construirPromptConCatalogo(catalogoReferencia);
+  const orig = limpiarBase64(imagenOriginalBase64 || imageBase64);
+  const proc = imagenOriginalBase64 && imageBase64 && imagenOriginalBase64 !== imageBase64
+    ? limpiarBase64(imageBase64)
+    : null;
+
+  const parts = [{ text: PROMPT_BASE }];
+  if (orig.base64) {
+    parts.push({ text: 'Imagen 1 (fotografía original a color):' });
+    parts.push({
+      inline_data: {
+        mime_type: mimeType || orig.mimeType,
+        data: orig.base64,
+      },
+    });
+  }
+  if (proc && proc.base64) {
+    parts.push({ text: 'Imagen 2 (versión con realce automático de contraste en Canvas):' });
+    parts.push({
+      inline_data: {
+        mime_type: proc.mimeType,
+        data: proc.base64,
+      },
+    });
+  }
 
   const body = {
-    contents: [
-      {
-        parts: [
-          { text: promptCompleto },
-          {
-            inline_data: {
-              mime_type: tipo,
-              data: limpio.base64,
-            },
-          },
-        ],
-      },
-    ],
+    contents: [{ parts }],
     generationConfig: {
       temperature: 0.1,
       responseMimeType: 'application/json',
@@ -278,7 +283,7 @@ async function analizarRecetaConVision({ imageBase64, mimeType, escenarioDemo, c
 
       return {
         ...datos,
-        fuenteOcr: `GEMINI_VISION (${model})`,
+        fuenteOcr: `GEMINI_VISION (${model}${proc ? ' · doble imagen' : ''})`,
         avisoMotor: null,
       };
     } catch (err) {

@@ -1,15 +1,15 @@
 const RecetaRepository = require('../repositories/receta.repository');
 const UsuarioRepository = require('../repositories/usuario.repository');
-const CatalogoRepository = require('../repositories/catalogo.repository');
 const { analizarRecetaConVision } = require('../services/gemini-vision.service');
 const { vincularConCatalogo, evaluarAlertasClinicas } = require('../services/farmacologia.service');
 const { sincronizarTomasDelDia } = require('../services/cronograma.service');
 const { emitirRevisionSolicitada, emitirRecetaValidada } = require('../config/socket');
 
 const RecetasController = {
-  // POST /api/recetas/escanear (base64 o multipart/form-data + opcional escenarioDemo)
+  // POST /api/recetas/escanear (base64 doble imagen o multipart/form-data + opcional escenarioDemo)
   async escanear(req, res) {
     let imageBase64 = req.body?.imagenBase64 || '';
+    const imagenOriginalBase64 = req.body?.imagenOriginalBase64 || null;
     let mimeType = req.body?.mimeType || 'image/jpeg';
     const escenarioDemo = req.body?.escenarioDemo || null;
 
@@ -18,20 +18,19 @@ const RecetasController = {
       imageBase64 = `data:${mimeType};base64,${req.file.buffer.toString('base64')}`;
     }
 
-    if (!imageBase64 && !escenarioDemo) {
+    if (!imageBase64 && !imagenOriginalBase64 && !escenarioDemo) {
       return res.status(400).json({ mensaje: 'Sube una fotografía de la receta o selecciona una muestra de prueba' });
     }
 
-    // 1. Extracción estructurada con Gemini Vision + RAG de catálogo peruano (o fallback inteligente)
-    const catalogoReferencia = await CatalogoRepository.listarTodos();
+    // 1. Extracción libre con Gemini Vision recibiendo original + versión con realce automático
     const extraccion = await analizarRecetaConVision({
       imageBase64,
+      imagenOriginalBase64,
       mimeType,
       escenarioDemo,
-      catalogoReferencia,
     });
 
-    // 2. Vincular medicamentos contra catálogo oficial en PostgreSQL (con verificación difusa)
+    // 2. Vincular contra catálogo en PostgreSQL únicamente para seguridad farmacológica (sin sesgar OCR)
     const vinculados = await vincularConCatalogo(extraccion.medicamentos, extraccion.especialidad);
 
     // 3. Cruce farmacológico híbrido (interacciones + duplicidad + alergias del paciente)
@@ -43,8 +42,9 @@ const RecetasController = {
 
     const estadoInicial = evaluacion.requiereRevisionHumana ? 'EN_REVISION' : 'PROCESADA';
 
-    // Guardamos una referencia compacta (máximo ~2MB si viene como data URL)
-    const imagenGuardar = imageBase64 && imageBase64.length <= 2_800_000 ? imageBase64 : null;
+    // Guardamos la imagen original limpia como referencia visual
+    const fotoParaGuardar = imagenOriginalBase64 || imageBase64;
+    const imagenGuardar = fotoParaGuardar && fotoParaGuardar.length <= 2_800_000 ? fotoParaGuardar : null;
 
     const receta = await RecetaRepository.crearConMedicamentos({
       usuarioId: req.usuario.id,

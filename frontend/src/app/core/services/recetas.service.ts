@@ -16,6 +16,7 @@ export class RecetasService {
 
   escanear(payload: {
     imagenBase64?: string;
+    imagenOriginalBase64?: string;
     mimeType?: string;
     escenarioDemo?: string | null;
   }): Observable<RespuestaEscaneo> {
