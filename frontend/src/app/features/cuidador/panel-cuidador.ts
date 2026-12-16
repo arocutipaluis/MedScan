@@ -9,6 +9,7 @@ import {
   Receta,
 } from '../../core/models/receta.model';
 import { CatalogoService } from '../../core/services/catalogo.service';
+import { NotificacionesService } from '../../core/services/notificaciones.service';
 import { RecetasService } from '../../core/services/recetas.service';
 import { SocketService } from '../../core/services/socket.service';
 
@@ -24,6 +25,7 @@ export class PanelCuidador implements OnInit, OnDestroy {
   private readonly catalogoService = inject(CatalogoService);
   private readonly route = inject(ActivatedRoute);
   protected readonly socket = inject(SocketService);
+  protected readonly notificaciones = inject(NotificacionesService);
 
   private subs = new Subscription();
 
@@ -87,6 +89,18 @@ export class PanelCuidador implements OnInit, OnDestroy {
   protected cambiarFiltro(soloPend: boolean): void {
     this.soloPendientes.set(soloPend);
     this.cargarBandeja();
+  }
+
+  protected async alternarNotificaciones(): Promise<void> {
+    if (this.notificaciones.habilitadas()) {
+      this.notificaciones.desactivar();
+    } else {
+      await this.notificaciones.activar();
+    }
+  }
+
+  protected async probarNotificacion(): Promise<void> {
+    await this.notificaciones.enviarPrueba('CUIDADOR');
   }
 
   protected cargarBandeja(preferirId?: number | null): void {

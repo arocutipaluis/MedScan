@@ -31,7 +31,28 @@
         >
           Todas las recetas
         </button>
+        <button
+          type="button"
+          class="btn btn--sm"
+          [class.btn--ok]="notificaciones.habilitadas()"
+          [class.btn--secondary]="!notificaciones.habilitadas()"
+          [disabled]="!notificaciones.soportadas()"
+          (click)="alternarNotificaciones()"
+        >
+          {{ notificaciones.habilitadas() ? 'Alertas activas' : 'Activar alertas' }}
+        </button>
+        <button
+          type="button"
+          class="btn btn--secondary btn--sm"
+          [disabled]="!notificaciones.soportadas()"
+          (click)="probarNotificacion()"
+        >
+          Probar aviso
+        </button>
       </div>
+      @if (notificaciones.estadoMensaje(); as msgNotif) {
+        <p class="texto-suave" style="font-size: 12px; margin-top: 0.25rem">{{ msgNotif }}</p>
+      }
     </div>
 
     <div class="hero-cuidador__arte">

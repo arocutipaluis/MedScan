@@ -2,6 +2,7 @@ import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { DiaAdherencia, EstadoToma, ResumenCronograma, TomaProgramada } from '../../core/models/toma.model';
+import { NotificacionesService } from '../../core/services/notificaciones.service';
 import { TomasService } from '../../core/services/tomas.service';
 
 interface DiaTira {
@@ -21,6 +22,7 @@ interface DiaTira {
 export class Cronograma implements OnInit {
   private readonly tomasService = inject(TomasService);
   private readonly route = inject(ActivatedRoute);
+  protected readonly notificaciones = inject(NotificacionesService);
 
   private readonly hoyIso = this.hoyLocal();
   protected readonly fecha = signal(this.hoyIso);
@@ -102,6 +104,7 @@ export class Cronograma implements OnInit {
         this.cargando.set(false);
         this.tomas.set(resp.tomas || []);
         this.modoOffline.set(Boolean(resp.desdeCacheOffline));
+        this.notificaciones.programarRecordatoriosTomas(this.fecha(), this.tomas());
       },
       error: (err) => {
         this.cargando.set(false);
@@ -119,6 +122,7 @@ export class Cronograma implements OnInit {
         this.tomas.update((lista) =>
           lista.map((item) => (item.id === actualizada.id ? actualizada : item))
         );
+        this.notificaciones.programarRecordatoriosTomas(this.fecha(), this.tomas());
         this.cargarAdherencia();
       },
       error: (err) => {
@@ -130,6 +134,24 @@ export class Cronograma implements OnInit {
 
   protected porcentajeDia(d: DiaAdherencia): number {
     return d.total > 0 ? Math.round((d.tomadas / d.total) * 100) : 0;
+  }
+
+  protected async alternarNotificaciones(): Promise<void> {
+    if (this.notificaciones.habilitadas()) {
+      this.notificaciones.desactivar();
+      return;
+    }
+    const perm = await this.notificaciones.activar();
+    if (perm === 'granted') {
+      this.notificaciones.programarRecordatoriosTomas(this.fecha(), this.tomas());
+    }
+  }
+
+  protected async probarNotificacion(): Promise<void> {
+    await this.notificaciones.enviarPrueba('PACIENTE');
+    if (this.notificaciones.habilitadas()) {
+      this.notificaciones.programarRecordatoriosTomas(this.fecha(), this.tomas());
+    }
   }
 
   private cargarAdherencia(): void {

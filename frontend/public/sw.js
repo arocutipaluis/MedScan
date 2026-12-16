@@ -1,4 +1,4 @@
-const CACHE_NAME = 'medscan-pwa-v1';
+const CACHE_NAME = 'medscan-pwa-v2';
 const STATIC_ASSETS = ['/', '/manifest.webmanifest', '/icon.svg'];
 
 self.addEventListener('install', (event) => {
@@ -31,5 +31,28 @@ self.addEventListener('fetch', (event) => {
         return res;
       })
       .catch(() => caches.match(event.request).then((cached) => cached || caches.match('/')))
+  );
+});
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const destino = (event.notification.data && event.notification.data.url) || '/cronograma';
+
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clientes) => {
+      for (const cliente of clientes) {
+        if ('focus' in cliente) {
+          cliente.focus();
+          if ('navigate' in cliente) {
+            return cliente.navigate(destino);
+          }
+          return cliente;
+        }
+      }
+      if (self.clients.openWindow) {
+        return self.clients.openWindow(destino);
+      }
+      return undefined;
+    })
   );
 });

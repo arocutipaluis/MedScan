@@ -56,6 +56,49 @@
           alt="Rutina visual de dosis por mañana, tarde y noche"
         />
 
+        <div class="notif-box">
+          <div class="notif-box__head">
+            <span class="notif-box__titulo">Notificaciones</span>
+            <span
+              class="badge"
+              [class.badge--ok]="notificaciones.habilitadas()"
+              [class.badge--danger]="notificaciones.permiso() === 'denied'"
+              [class.badge--neutral]="!notificaciones.habilitadas() && notificaciones.permiso() !== 'denied'"
+            >
+              @if (notificaciones.habilitadas()) {
+                Activas · {{ notificaciones.programadas() }} prog.
+              } @else if (notificaciones.permiso() === 'denied') {
+                Bloqueadas
+              } @else {
+                Inactivas
+              }
+            </span>
+          </div>
+          <div class="notif-box__btns">
+            <button
+              type="button"
+              class="btn btn--sm"
+              [class.btn--primary]="!notificaciones.habilitadas()"
+              [class.btn--secondary]="notificaciones.habilitadas()"
+              [disabled]="!notificaciones.soportadas()"
+              (click)="alternarNotificaciones()"
+            >
+              {{ notificaciones.habilitadas() ? 'Pausar alertas' : 'Activar alertas' }}
+            </button>
+            <button
+              type="button"
+              class="btn btn--secondary btn--sm"
+              [disabled]="!notificaciones.soportadas()"
+              (click)="probarNotificacion()"
+            >
+              Probar
+            </button>
+          </div>
+          @if (notificaciones.estadoMensaje(); as msg) {
+            <p class="notif-box__msg">{{ msg }}</p>
+          }
+        </div>
+
         <div class="dash-acciones">
           <a class="btn btn--primary" routerLink="/escaner">Escanear receta</a>
           <a class="btn btn--secondary" routerLink="/recetas">Calendario mensual</a>

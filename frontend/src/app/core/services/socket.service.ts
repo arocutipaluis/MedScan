@@ -1,7 +1,8 @@
-import { Injectable, signal } from '@angular/core';
+import { Injectable, inject, signal } from '@angular/core';
 import { Subject } from 'rxjs';
 import { io, Socket } from 'socket.io-client';
 import { SOCKET_URL } from '../config/api.config';
+import { NotificacionesService } from './notificaciones.service';
 
 export interface EventoRevisionSolicitada {
   recetaId: number;
@@ -31,6 +32,7 @@ export interface AvisoEnVivo {
 
 @Injectable({ providedIn: 'root' })
 export class SocketService {
+  private readonly notificaciones = inject(NotificacionesService);
   private socket: Socket | null = null;
   private avisoSeq = 0;
 
@@ -67,24 +69,40 @@ export class SocketService {
 
     this.socket.on('receta:revision_solicitada', (payload: EventoRevisionSolicitada) => {
       this.revisionSolicitada$.next(payload);
+      const titulo = `Nueva receta #${payload.recetaId} para revisión`;
+      const detalle = `${payload.pacienteNombre} — ${payload.motivo}`;
       this.avisoState.set({
         id: ++this.avisoSeq,
         tipo: 'revision',
-        titulo: `Nueva receta #${payload.recetaId} para revisión`,
-        detalle: `${payload.pacienteNombre} — ${payload.motivo}`,
+        titulo,
+        detalle,
         recetaId: payload.recetaId,
       });
+      void this.notificaciones.mostrar(
+        titulo,
+        detalle,
+        `/cuidador?recetaId=${payload.recetaId}`,
+        `medscan-rev-${payload.recetaId}`
+      );
     });
 
     this.socket.on('receta:validada', (payload: EventoRecetaValidada) => {
       this.recetaValidada$.next(payload);
+      const titulo = `Receta #${payload.recetaId} confirmada por tu cuidador`;
+      const detalle = `${payload.revisadoPorNombre}: ${payload.comentarioRevisor || 'Confirmada sin observaciones.'}`;
       this.avisoState.set({
         id: ++this.avisoSeq,
         tipo: 'validada',
-        titulo: `Receta #${payload.recetaId} confirmada por tu cuidador`,
-        detalle: `${payload.revisadoPorNombre}: ${payload.comentarioRevisor || 'Confirmada sin observaciones.'}`,
+        titulo,
+        detalle,
         recetaId: payload.recetaId,
       });
+      void this.notificaciones.mostrar(
+        titulo,
+        detalle,
+        `/escaner?recetaId=${payload.recetaId}`,
+        `medscan-val-${payload.recetaId}`
+      );
     });
   }
 

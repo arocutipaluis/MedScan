@@ -11,6 +11,7 @@ import {
   UsuarioSesion,
 } from '../models/auth.model';
 import { SocketService } from './socket.service';
+import { NotificacionesService } from './notificaciones.service';
 
 const CLAVE_TOKEN = 'medscan_token';
 const CLAVE_USUARIO = 'medscan_usuario';
@@ -20,6 +21,7 @@ export class AuthService {
   private readonly http = inject(HttpClient);
   private readonly router = inject(Router);
   private readonly socket = inject(SocketService);
+  private readonly notificaciones = inject(NotificacionesService);
 
   private readonly usuarioState = signal<UsuarioSesion | null>(this.leerUsuarioGuardado());
   readonly usuario = this.usuarioState.asReadonly();
@@ -77,6 +79,7 @@ export class AuthService {
   cerrarSesion(redirigir = true): void {
     this.socket.desconectar();
     this.socket.limpiarAviso();
+    this.notificaciones.limpiarTimers();
     this.usuarioState.set(null);
     try {
       localStorage.removeItem(CLAVE_TOKEN);
